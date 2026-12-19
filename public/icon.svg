@@ -1,18 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#141413" />
-  <circle cx="32" cy="32" r="20" stroke="#F4F4F5" stroke-width="3.2" stroke-opacity="0.22" />
+  <style>
+    .bg { fill: #F4F4F6; }
+    .idle { stroke: #D4D4DD; }
+    .lit { stroke: #38BDF8; }
+    .dart { fill: #18181B; stroke: #18181B; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1E1E23; }
+      .idle { stroke: #3A3A44; }
+      .lit { stroke: #38BDF8; }
+      .dart { fill: #FAFAFA; stroke: #FAFAFA; }
+    }
+  </style>
+
+  <!-- Flat tonal rounded square -->
+  <rect class="bg" width="64" height="64" rx="16" />
+
+  <!-- maimai DX 8-button cabinet ring (buttons 3-8 idle) -->
+  <g class="idle" stroke-width="3.5" stroke-linecap="round">
+    <path d="M52.32 34.68A20.5 20.5 0 0 1 48.26 44.48" />
+    <path d="M44.48 48.26A20.5 20.5 0 0 1 34.68 52.32" />
+    <path d="M29.32 52.32A20.5 20.5 0 0 1 19.52 48.26" />
+    <path d="M15.74 44.48A20.5 20.5 0 0 1 11.68 34.68" />
+    <path d="M11.68 29.32A20.5 20.5 0 0 1 15.74 19.52" />
+    <path d="M19.52 15.74A20.5 20.5 0 0 1 29.32 11.68" />
+  </g>
+
+  <!-- maimai DX buttons 1 & 2 lit in flat accent -->
+  <g class="lit" stroke-width="3.8" stroke-linecap="round">
+    <path d="M34.68 11.68A20.5 20.5 0 0 1 44.48 15.74" />
+    <path d="M48.26 19.52A20.5 20.5 0 0 1 52.32 29.32" />
+  </g>
+
+  <!-- Symmetric flat navigation dart -->
   <path
-    d="M32 12A20 20 0 0 1 52 32"
-    stroke="#3B82F6"
-    stroke-width="3.6"
-    stroke-linecap="round"
-  />
-  <path
-    d="M23.5 39.5L39 24M39 24H28.5M39 24V34.5"
-    stroke="#F4F4F5"
-    stroke-width="3.6"
-    stroke-linecap="round"
+    class="dart"
+    d="M40.5 23.5L22.6 29.7L30.9 33.1L34.3 41.4Z"
+    stroke-width="1.6"
     stroke-linejoin="round"
   />
-  <circle cx="22.5" cy="40.5" r="2.8" fill="#3B82F6" />
 </svg>

@@ -8,36 +8,37 @@ function BrandLogo() {
   return (
     <div className="flex items-center gap-2.5 select-none">
       <svg
-        width="28"
-        height="28"
+        width="30"
+        height="30"
         viewBox="0 0 64 64"
         fill="none"
         aria-hidden
-        className="shrink-0 rounded-[8px]"
+        className="shrink-0"
       >
-        <rect width="64" height="64" rx="16" className="fill-[var(--btn-primary-bg)]" />
-        <circle
-          cx="32"
-          cy="32"
-          r="20"
-          className="stroke-[var(--btn-primary-fg)]"
-          strokeWidth="3.4"
-          strokeOpacity="0.22"
-        />
-        <path
-          d="M32 12A20 20 0 0 1 52 32"
-          className="stroke-[var(--accent)]"
-          strokeWidth="4"
+        <rect width="64" height="64" rx="16" className="fill-[var(--bg-subtle)]" />
+        <g
+          className="stroke-[var(--fg-muted)]"
+          strokeOpacity="0.3"
+          strokeWidth="3.5"
           strokeLinecap="round"
-        />
+        >
+          <path d="M52.32 34.68A20.5 20.5 0 0 1 48.26 44.48" />
+          <path d="M44.48 48.26A20.5 20.5 0 0 1 34.68 52.32" />
+          <path d="M29.32 52.32A20.5 20.5 0 0 1 19.52 48.26" />
+          <path d="M15.74 44.48A20.5 20.5 0 0 1 11.68 34.68" />
+          <path d="M11.68 29.32A20.5 20.5 0 0 1 15.74 19.52" />
+          <path d="M19.52 15.74A20.5 20.5 0 0 1 29.32 11.68" />
+        </g>
+        <g stroke="#38BDF8" strokeWidth="3.8" strokeLinecap="round">
+          <path d="M34.68 11.68A20.5 20.5 0 0 1 44.48 15.74" />
+          <path d="M48.26 19.52A20.5 20.5 0 0 1 52.32 29.32" />
+        </g>
         <path
-          d="M23.5 39.5L39 24M39 24H28.5M39 24V34.5"
-          className="stroke-[var(--btn-primary-fg)]"
-          strokeWidth="3.8"
-          strokeLinecap="round"
+          d="M40.5 23.5L22.6 29.7L30.9 33.1L34.3 41.4Z"
+          className="fill-[var(--fg-primary)] stroke-[var(--fg-primary)]"
+          strokeWidth="1.6"
           strokeLinejoin="round"
         />
-        <circle cx="22.5" cy="40.5" r="3" className="fill-[var(--accent)]" />
       </svg>
       <div className="flex items-baseline gap-2">
         <span className="text-[17px] font-bold tracking-[-0.03em] text-[var(--fg-primary)]">
