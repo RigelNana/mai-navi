@@ -202,7 +202,7 @@ export function WalkthroughModal({
               dir === 'next' ? 'anim-walk-next' : 'anim-walk-prev',
             )}
           >
-            <div className="mx-auto flex size-13 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--fg-primary)] ring-1 ring-inset ring-[var(--border-subtle)]">
+            <div className="mx-auto flex size-13 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--fg-primary)]">
               <Icon size={22} strokeWidth={1.75} />
             </div>
             <h3 className="tnum mt-4 text-2xl font-bold tracking-[-0.02em] text-[var(--fg-primary)]">
@@ -234,7 +234,7 @@ export function WalkthroughModal({
               {current.inMenu ? '在筛选/排序菜单中操作' : '操作后画面应停在'}
             </p>
 
-            <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-3 text-left">
+            <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-[var(--bg-subtle)]/65 p-3 text-left">
               <Jacket songId={songId} size={50} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14.5px] font-semibold text-[var(--fg-primary)]">

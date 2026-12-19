@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { defaultTab, exists, oneOrder, source, tOf, type Goal, type Point, type Rules } from './model'
 import { availableGoal, CN, profileKey, relocate } from './profiles'
+import { fetchLiveAliases, readCachedAliases, type AliasState } from './lib/aliases'
 import {
   buildCatalogApi,
   CatalogContext,
@@ -62,7 +63,9 @@ function BootSkeleton() {
 }
 
 export function App() {
+  const queryClient = useQueryClient()
   const [rules, setRules] = usePersistedState<Rules>('rules', DEFAULT_RULES)
+  const [refreshingAliases, setRefreshingAliases] = useState(false)
   const { data: bundle, isError, refetch } = useQuery({
     queryKey: ['catalog-bundle'],
     queryFn: loadCatalogBundle,
@@ -70,10 +73,32 @@ export function App() {
     retry: 1,
   })
 
+  const aliasesQuery = useQuery({
+    queryKey: ['community-aliases'],
+    queryFn: () => fetchLiveAliases(bundle!.allSongs, bundle!.cnIdByLocal, false),
+    enabled: Boolean(bundle),
+    initialData: () => readCachedAliases() ?? undefined,
+    initialDataUpdatedAt: () => readCachedAliases()?.updatedAt ?? 0,
+    staleTime: 24 * 60 * 60 * 1000,
+    retry: 0,
+  })
+
+  const refreshAliases = useCallback(async () => {
+    if (!bundle) return false
+    setRefreshingAliases(true)
+    try {
+      const next = await fetchLiveAliases(bundle.allSongs, bundle.cnIdByLocal, true)
+      queryClient.setQueryData(['community-aliases'], next)
+      return next.sources.length > 0
+    } finally {
+      setRefreshingAliases(false)
+    }
+  }, [bundle, queryClient])
+
   const api = useMemo(() => {
     if (!bundle) return null
-    return buildCatalogApi(bundle, rules)
-  }, [bundle, rules])
+    return buildCatalogApi(bundle, rules, aliasesQuery.data?.aliases)
+  }, [bundle, rules, aliasesQuery.data?.aliases])
 
   if (isError) {
     return (
@@ -96,7 +121,14 @@ export function App() {
 
   return (
     <CatalogContext.Provider value={api}>
-      <Workspace bundle={bundle} rules={rules} setRules={setRules} />
+      <Workspace
+        bundle={bundle}
+        rules={rules}
+        setRules={setRules}
+        aliasState={aliasesQuery.data}
+        isRefreshingAliases={refreshingAliases || aliasesQuery.isFetching}
+        onRefreshAliases={refreshAliases}
+      />
     </CatalogContext.Provider>
   )
 }
@@ -105,10 +137,16 @@ function Workspace({
   bundle,
   rules,
   setRules,
+  aliasState,
+  isRefreshingAliases,
+  onRefreshAliases,
 }: {
   bundle: RawCatalogBundle
   rules: Rules
   setRules: (next: Rules) => void
+  aliasState?: AliasState
+  isRefreshingAliases: boolean
+  onRefreshAliases: () => Promise<boolean>
 }) {
   const api = useCatalog()
   const { catalog, songIdOf, chart, title, sanitizePoint, sanitizeGoal } = api
@@ -358,6 +396,12 @@ function Workspace({
           open={settingsOpen}
           rules={rules}
           onlineJackets={onlineJackets}
+          aliasState={aliasState}
+          isRefreshingAliases={isRefreshingAliases}
+          onRefreshAliases={async () => {
+            const ok = await onRefreshAliases()
+            pushToast(ok ? '社区别名已更新' : '暂时无法连接别名源，已保留现有缓存')
+          }}
           onChangeRules={applyRules}
           onToggleOnlineJackets={setOnlineJackets}
           onResetDefaults={() => {

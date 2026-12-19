@@ -35,6 +35,9 @@ jobs:
       - name: Run checks and tests
         run: npm run check
 
+      - name: Fetch live community aliases snapshot
+        run: npm run fetch:aliases
+
       - name: Build production bundle
         run: npm run build
 

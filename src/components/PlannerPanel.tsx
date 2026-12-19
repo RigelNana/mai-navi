@@ -1,6 +1,20 @@
 import { useState } from 'react'
 import { m } from 'motion/react'
-import { ArrowDownUp, Flag, LocateFixed, Search } from 'lucide-react'
+import {
+  Activity,
+  ArrowDownAZ,
+  ArrowDownUp,
+  BarChart3,
+  Calendar,
+  Flag,
+  History,
+  LayoutGrid,
+  ListMusic,
+  LocateFixed,
+  Search,
+  Signal,
+  Type,
+} from 'lucide-react'
 import { diffs, oneOrder, types, type Chart, type Goal, type Point } from '@/model'
 import { useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
@@ -19,6 +33,9 @@ const SPRING = {
   damping: 32,
   mass: 0.82,
 }
+
+const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
+const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
 
 const DIFF_PILL_BG = [
   'bg-[var(--diff-0-solid)] shadow-2xs',
@@ -86,15 +103,23 @@ export function PlannerPanel({
   const goalHasStd = cs.some((c) => c.i === goal.i && c.b === 0)
   const goalHasDx = cs.some((c) => c.i === goal.i && c.b === 1)
 
-  const filterOptions: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => ({
-    value: String(idx),
-    label,
-  }))
+  const filterOptions: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => {
+    const Icon = FILTER_ICONS[idx]
+    return {
+      value: String(idx),
+      label,
+      icon: <Icon size={12} strokeWidth={1.9} />,
+    }
+  })
 
-  const sortOptions: SegmentedOption<string>[] = SORT_SHORT.map((label, idx) => ({
-    value: String(idx),
-    label,
-  }))
+  const sortOptions: SegmentedOption<string>[] = SORT_SHORT.map((label, idx) => {
+    const Icon = SORT_ICONS[idx]
+    return {
+      value: String(idx),
+      label,
+      icon: <Icon size={12} strokeWidth={1.9} />,
+    }
+  })
 
   const startTypeOptions: SegmentedOption<string>[] = [
     {
@@ -227,7 +252,7 @@ export function PlannerPanel({
           type="button"
           onClick={() => onOpenPicker('start')}
           aria-label={`选择起点歌曲，当前 ${title(startSongId)}`}
-          className="group mt-2 flex w-full items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 p-2.5 text-left transition-[background-color,border-color,transform] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/80 active:scale-[0.994]"
+          className="group mt-2 flex w-full items-center gap-3 rounded-xl bg-[var(--bg-subtle)]/55 p-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-[var(--bg-subtle)] active:scale-[0.994]"
         >
           <Jacket songId={startSongId} size={52} />
           <div className="min-w-0 flex-1">
@@ -252,7 +277,7 @@ export function PlannerPanel({
               </div>
             )}
           </div>
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--fg-muted)] ring-1 ring-inset ring-[var(--border-subtle)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
             <Search size={15} />
           </span>
         </button>
@@ -361,7 +386,7 @@ export function PlannerPanel({
           type="button"
           onClick={() => onOpenPicker('goal')}
           aria-label={`选择目标歌曲，当前 ${title(goal.i)}`}
-          className="group mt-2 flex w-full items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 p-2.5 text-left transition-[background-color,border-color,transform] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/80 active:scale-[0.994]"
+          className="group mt-2 flex w-full items-center gap-3 rounded-xl bg-[var(--bg-subtle)]/55 p-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-[var(--bg-subtle)] active:scale-[0.994]"
         >
           <Jacket songId={goal.i} size={52} />
           <div className="min-w-0 flex-1">
@@ -384,7 +409,7 @@ export function PlannerPanel({
               )}
             </div>
           </div>
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--fg-muted)] ring-1 ring-inset ring-[var(--border-subtle)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
             <Search size={15} />
           </span>
         </button>
@@ -412,7 +437,7 @@ export function PlannerPanel({
                 transition={SPRING}
                 style={{ borderRadius: 9 }}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-[9px] bg-[var(--bg-surface)] shadow-2xs ring-1 ring-inset ring-[var(--border-subtle)]"
+                className="absolute inset-0 rounded-[9px] bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]"
               />
             )}
             <span className="relative z-10">不限</span>

@@ -108,7 +108,7 @@ function StepRow({
           {index + 1}
         </span>
 
-        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ring-1 ring-inset ring-[var(--border-subtle)]/80 transition-colors duration-150 group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--fg-primary)]">
+        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] transition-colors duration-150 group-hover:bg-[var(--bg-hover)] group-hover:text-[var(--fg-primary)]">
           <Icon size={16} strokeWidth={1.75} />
         </span>
 

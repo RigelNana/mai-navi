@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ChevronDown, ExternalLink, RotateCcw } from 'lucide-react'
+import { ChevronDown, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react'
 import { cuts, editions, type Rules } from '@/model'
 import { CN } from '@/profiles'
+import type { AliasState } from '@/lib/aliases'
 import { DEFAULT_RULES, useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { ModalDialog } from './ui/dialog'
@@ -35,6 +36,9 @@ export function SettingsModal({
   open,
   rules,
   onlineJackets,
+  aliasState,
+  isRefreshingAliases,
+  onRefreshAliases,
   onChangeRules,
   onToggleOnlineJackets,
   onResetDefaults,
@@ -43,6 +47,9 @@ export function SettingsModal({
   open: boolean
   rules: Rules
   onlineJackets: boolean
+  aliasState?: AliasState
+  isRefreshingAliases: boolean
+  onRefreshAliases: () => void
   onChangeRules: (next: Rules) => void
   onToggleOnlineJackets: (next: boolean) => void
   onResetDefaults: () => void
@@ -162,6 +169,28 @@ export function SettingsModal({
           checked={onlineJackets}
           onChange={onToggleOnlineJackets}
         />
+
+        <div className="flex items-center justify-between gap-4 py-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-[var(--fg-primary)]">社区别名库</div>
+            <div className="tnum mt-0.5 text-xs text-[var(--fg-muted)]">
+              {aliasState && aliasState.songCount > 0
+                ? `已同步 ${aliasState.songCount.toLocaleString()} 首 · ${aliasState.aliasCount.toLocaleString()} 条（${aliasState.sources.join(' / ') || '离线缓存'}）`
+                : isRefreshingAliases
+                  ? '正在从落雪与柚子厨拉取社区别名…'
+                  : '未获取到在线别名，仅使用曲名与假名搜索'}
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={isRefreshingAliases}
+            onClick={onRefreshAliases}
+          >
+            <RefreshCw size={13} className={cn(isRefreshingAliases && 'animate-spin')} />
+            <span>{isRefreshingAliases ? '更新中' : '刷新'}</span>
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
@@ -180,7 +209,7 @@ export function SettingsModal({
 
         <div className="accordion-content" data-open={advancedOpen}>
           <div className="accordion-inner">
-            <div className="mt-2 space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-3.5 text-xs">
+            <div className="mt-2 space-y-3 rounded-xl bg-[var(--bg-subtle)]/65 p-3.5 text-xs">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-medium text-[var(--fg-primary)]">指定曲库快照</span>
                 <SelectField
@@ -212,8 +241,7 @@ export function SettingsModal({
 
               <div className="border-t border-[var(--border-subtle)] pt-2.5 leading-relaxed text-[var(--fg-muted)]">
                 <p>
-                  曲库数据整理自落雪（LXNS）、水鱼（Diving-Fish）与 OTOGE DB，最短路径在浏览器本地
-                  Web Worker 实时计算，不上传个人数据。
+                  曲库数据整理自落雪（LXNS）、水鱼（Diving-Fish）与 OTOGE DB，社区别名实时拉取自落雪与柚子厨公开接口；最短路径在浏览器本地 Web Worker 计算，不上传个人数据。
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   <a

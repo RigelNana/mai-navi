@@ -1,6 +1,7 @@
 # MaiNavi · 舞萌选曲导航
 
 [![Deploy to GitHub Pages](https://github.com/RigelNana/mai-navi/actions/workflows/deploy.yml/badge.svg)](https://github.com/RigelNana/mai-navi/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
@@ -29,7 +30,7 @@
   - 默认 **国服 CN1.60**（1,307 首 / 5,611 张谱面），支持一键切换到 **日服 / 国际服** 完整曲库（1,467 首 / 6,295 张谱面）。
   - 全曲库展示难度等级与定数，支持版本排序方向切换（旧→新 / 新→旧）、隐藏需解锁谱面等细项设置。
 - **好用的多字段模糊搜索**
-  支持曲名、简繁/日文新旧字形兼容、假名自动转罗马音、常见社区别名、曲师名、国服曲目 ID、`#本地编号`、等级与定数检索，多关键词空格组合自动高亮匹配片段。
+  运行时直接从落雪（LXNS）与柚子厨（Yuzuchan）公开别名 API 动态拉取并本地缓存 1,280+ 首曲目的 9,000+ 条社区常用别名（零硬编码，可在设置中随时刷新），同时支持曲名、简繁/日文汉字兼容、假名自动转罗马音、曲师名、国服曲目 ID、`#本地编号`、等级与定数检索，多关键词空格组合自动高亮匹配片段。
 - **跟机操作引导**
   - 每一步路线均可展开查看途经曲目、分组序号，并可点击「停在这」随时把中途位置设为新起点。
   - 点击「开始引导」进入大字号分步视图，支持「按组步骤」和「逐键引导」两种节奏，也支持一键复制文本路线。
@@ -73,12 +74,14 @@ npm run preview
 
 ### 更新曲库数据（可选）
 
-如果后续需要同步新版本国服数据，可替换 `data/lx.json`（落雪公开曲库）与 `data/df.json`（水鱼公开曲库）后执行：
+如果后续需要同步新版本国服数据，可替换 `data/lx.json`（落雪曲库）与 `data/df.json`（水鱼曲库）后执行：
 
 ```bash
 npm run data
 npm run check
 ```
+
+> 社区别名无需手动维护：前端访问时会自动从公开 API 拉取并缓存，GitHub Actions 部署时也会通过 `npm run fetch:aliases` 自动生成最新离线兜底快照。
 
 ## 目录结构
 
@@ -106,7 +109,11 @@ npm run check
 
 ## 数据来源与声明
 
-- 曲目基础信息、曲序与参考数据综合整理自 [OTOGE DB](https://github.com/zvuc/otoge-db/tree/main/maimai)、[落雪咖啡屋 maimai API](https://maimai.lxns.net/) 与 [水鱼查分器公开数据](https://www.diving-fish.com/maimaidx/prober/)。
+- 曲目基础信息、曲序与参考数据综合整理自 [OTOGE DB](https://github.com/zvuc/otoge-db/tree/main/maimai)、[落雪咖啡屋 maimai API](https://maimai.lxns.net/) 与 [水鱼查分器公开数据](https://www.diving-fish.com/maimaidx/prober/)；社区曲目别名实时获取自 [落雪咖啡屋别名 API](https://maimai.lxns.net/api/v0/maimai/alias/list) 与 [柚子厨别名 API](https://www.yuzuchan.moe/api/maimaidx/maimaidxalias)。
 - 曲绘默认从公开 CDN 按需加载，可在右上角「导航设置」中关闭在线曲绘；应用不会读取或上传个人成绩与解锁进度。
 - 第三方开源依赖的许可声明见 [`notices/`](./notices) 目录。
 - 本项目为玩家社区工具，与 SEGA / 华立科技无官方关联。
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。

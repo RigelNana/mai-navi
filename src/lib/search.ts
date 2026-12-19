@@ -29,95 +29,6 @@ const LATIN_SPECIAL: Record<string, string> = {
   ð: 'd',
 }
 
-// Verified popular maimai CN/JP community aliases mapped to catalog song indexes
-const ALIAS_MAP: Record<number, string[]> = {
-  45: ['吹喇叭', '滑稽', '吹雪', 'ochamekinou'],
-  100: ['琪露诺', '笨蛋', '9', 'cirno'],
-  101: ['坏苹果', 'badapple'],
-  105: ['夜骑士', '花之夜', 'knightofnights'],
-  123: ['垃圾人偶', '破烂人偶', 'garakuta'],
-  131: ['火炎地狱', 'kaen'],
-  176: ['患部', '永琳', '疯狂的优昙华院'],
-  177: ['青蛙', 'kero'],
-  219: ['牛奶', 'oshama', '奥沙马'],
-  228: ['圣剑', '咖喱棒', 'caliburne'],
-  245: ['消失', '初音未来的消失', 'shoushitsu'],
-  259: ['天国地狱', '天堂', 'contrapasso'],
-  273: ['皇冠', '王冠', 'glorious'],
-  298: ['阿妈', 'amazing', 'mighty'],
-  343: ['天火', '火神', 'ame'],
-  362: ['冲突', '打架歌', 'conflict'],
-  416: ['麒麟', 'kirin'],
-  431: ['夏露露', 'charles'],
-  445: ['砂之行星', 'sandplanet'],
-  447: ['妄想感伤', '妄想感伤代偿联盟', 'mkdr'],
-  452: ['世界征服者', 'wv', 'vanquisher'],
-  461: ['激唱', '初音未来的激唱', 'gekishou'],
-  465: ['xevel', '雪糕'],
-  479: ['自由潜水', 'fd', 'freedomdive'],
-  492: ['洛基', 'roki'],
-  497: ['qzk', '茄子', 'qzkago'],
-  500: ['史瓦西', '黑洞', 'schwarzschild'],
-  513: ['雷切', 'raikiri'],
-  517: ['皇帝', '帝', 'emperor'],
-  518: ['潘多拉', '白潘', '紫潘', '大潘', 'pandora'],
-  521: ['星之海', 'altale'],
-  522: ['最终鬼畜妹', '二小姐', 'flandre'],
-  531: ['提妈', 'tiamat'],
-  532: ['你的名字', 'zenzenzense'],
-  537: ['翡翠鸟', 'halcyon'],
-  569: ['融化', 'melt'],
-  609: ['135', '封焰', '135秒'],
-  613: ['瓦尔', 'valsqotch'],
-  663: ['轩辕十四', '狮子王', 'regulus'],
-  679: ['少女解剖', 'otomekaibou'],
-  686: ['毒液', 'venom'],
-  688: ['明日夜空哨戒班', '哨戒班'],
-  738: ['国王', 'king'],
-  739: ['幽灵东京', 'yuureitokyo', 'yureitokyo'],
-  769: ['宿星', '宿星审判', 'shukusei'],
-  816: ['再见宣言', 'goodbyesengen'],
-  818: ['延迟列车', 'lagtrain'],
-  827: ['回回奇谭', '咒术回战', 'kaikaikitan'],
-  836: ['solips', '白日食', '索利普斯'],
-  860: ['吸血鬼', 'vampire'],
-  867: ['空白', '全角空格', '空格'],
-  921: ['踊', 'odo'],
-  922: ['伪物', 'phony'],
-  947: ['眩晕', 'kyukurarin'],
-  956: ['美德', 'virtus'],
-  986: ['像神一样', '神一样', 'kamippoina'],
-  988: ['阿修罗', '阿修罗酱', 'ashurachan'],
-  996: ['主播女孩', '超天酱', 'overdose'],
-  1036: ['潜在王国', '潜王', 'lk', 'latent'],
-  1066: ['阿波罗', '太阳神', 'apollo'],
-  1067: ['拉普达', '天空之城', 'raputa'],
-  1088: ['系', '白系', '紫系', '系着', 'tsunagite'],
-  1095: ['不知醉', 'yoidoreshirazu'],
-  1097: ['强风大背头', '大背头', '强风', 'kyoufuu'],
-  1104: ['爱豆', '偶像', 'idol', '我推的孩子'],
-  1106: ['兔子洞', 'rabbithole'],
-  1108: ['网瘾', 'yamero'],
-  1155: ['爱包舞厅', 'aipao', 'aibao'],
-  1157: ['唱', 'show'],
-  1175: ['人狂热', 'hitomania'],
-  1176: ['医学', 'igaku'],
-  1179: ['勇者', '芙莉莲', 'yuusha', 'yusha'],
-  1202: ['超载', '覆盖', 'override'],
-  1222: ['bibideba', '星街'],
-  1227: ['催眠术', 'mesmerizer'],
-  1282: ['少女灵', 'shoujorei'],
-  1298: ['监控', 'monitoring'],
-  1300: ['俄罗斯方块', 'tetris'],
-  1379: ['兔兔摇', '小兔', 'usagiflap'],
-  1412: ['魔法仕挂', '魔法幻想曲'],
-  1420: ['千本樱', 'senbonzakura'],
-  1422: ['炉心融解', 'roshinyuukai'],
-  1423: ['双重套索', 'doublelariat'],
-  1426: ['ageageagain', '炸鸡块'],
-  1443: ['白雪公主', '白雪姬', 'shiroiyuki'],
-}
-
 // Katakana digraphs & monographs -> Hepburn romaji
 const KANA_DIGRAPHS: Record<string, string> = {
   キャ: 'kya', キュ: 'kyu', キョ: 'kyo',
@@ -280,8 +191,7 @@ type IndexedSong = {
   artistWords: string
   kanaNorms: string[]
   romajiFolded: string[]
-  aliasesRaw: string[]
-  aliasesNorm: string[]
+  aliases: { raw: string; norm: string }[]
   levels: Set<string>
   ratings: Set<string>
   pos: number
@@ -291,7 +201,10 @@ export type SongSearchIndex = {
   search: (query: string, filterFn?: (id: number) => boolean) => SearchMatch[]
 }
 
-export function createSearchIndex(catalog: Catalog): SongSearchIndex {
+export function createSearchIndex(
+  catalog: Catalog,
+  aliasMap: Record<string, string[]> = {},
+): SongSearchIndex {
   const { songs, cs, T } = catalog
 
   const levelsBySong: Set<string>[] = songs.map(() => new Set())
@@ -303,7 +216,12 @@ export function createSearchIndex(catalog: Catalog): SongSearchIndex {
   }
 
   const entries: IndexedSong[] = songs.map((song, id) => {
-    const aliasesRaw = ALIAS_MAP[id] ?? []
+    const rawAliases = aliasMap[String(id)] ?? []
+    const aliases: { raw: string; norm: string }[] = []
+    for (const raw of rawAliases) {
+      const norm = normalizeText(raw)
+      if (norm) aliases.push({ raw, norm })
+    }
     const kanaSources = [song.kana, song.extra].filter(Boolean)
     const kanaNorms = [...new Set(kanaSources.map(normalizeText).filter(Boolean))]
     const romajiSet = new Set<string>()
@@ -322,8 +240,7 @@ export function createSearchIndex(catalog: Catalog): SongSearchIndex {
       artistWords: normalizeWords(song.artist),
       kanaNorms,
       romajiFolded: [...romajiSet],
-      aliasesRaw,
-      aliasesNorm: aliasesRaw.map(normalizeText).filter(Boolean),
+      aliases,
       levels: levelsBySong[id],
       ratings: ratingsBySong[id],
       pos: song.pos,
@@ -393,14 +310,13 @@ export function createSearchIndex(catalog: Catalog): SongSearchIndex {
       }
 
       // 5. Alias matches
-      for (let i = 0; i < entry.aliasesNorm.length; i++) {
-        const alias = entry.aliasesNorm[i]
-        if (alias === normToken) {
-          consider(4, 'alias', entry.aliasesRaw[i])
-        } else if (alias.startsWith(normToken)) {
-          consider(11 + alias.length * 0.01, 'alias', entry.aliasesRaw[i])
-        } else if (alias.includes(normToken)) {
-          consider(20 + alias.length * 0.01, 'alias', entry.aliasesRaw[i])
+      for (const alias of entry.aliases) {
+        if (alias.norm === normToken) {
+          consider(4, 'alias', alias.raw)
+        } else if (alias.norm.startsWith(normToken)) {
+          consider(11 + alias.norm.length * 0.01, 'alias', alias.raw)
+        } else if (normToken.length >= 2 && alias.norm.includes(normToken)) {
+          consider(20 + alias.norm.length * 0.01, 'alias', alias.raw)
         }
       }
 

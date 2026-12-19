@@ -10,6 +10,7 @@ import {
   type Point,
   type Route,
   type Rules,
+  type Song,
   cid,
   diffs,
   exists,
@@ -20,6 +21,7 @@ import {
   types,
 } from '../model'
 import { buildProfile, CN, profileKey, type CNData } from '../profiles'
+import type { AliasMap } from './aliases'
 import { createSearchIndex, type SearchMatch } from './search'
 
 export type RawCatalogBundle = {
@@ -27,6 +29,8 @@ export type RawCatalogBundle = {
   baseRaw: string
   cn: CNData
   ids: string[]
+  allSongs: Song[]
+  cnIdByLocal: Map<number, number>
 }
 
 let bundlePromise: Promise<RawCatalogBundle> | null = null
@@ -47,12 +51,22 @@ export function loadCatalogBundle(): Promise<RawCatalogBundle> {
         return r.json() as Promise<string[]>
       }),
     ])
-      .then(([baseRaw, cn, ids]) => ({
-        base: JSON.parse(baseRaw) as Catalog,
-        baseRaw,
-        cn,
-        ids,
-      }))
+      .then(([baseRaw, cn, ids]) => {
+        const base = JSON.parse(baseRaw) as Catalog
+        const cnFull = buildProfile(base, cn, { cut: CN, burn: true })
+        const cnIdByLocal = new Map<number, number>()
+        cnFull.songs.forEach((song, id) => {
+          if (song.cnId != null) cnIdByLocal.set(id, song.cnId)
+        })
+        return {
+          base,
+          baseRaw,
+          cn,
+          ids,
+          allSongs: cnFull.songs,
+          cnIdByLocal,
+        }
+      })
       .catch((err) => {
         bundlePromise = null
         throw err
@@ -161,10 +175,14 @@ export type RouteStepGroup = {
   trail: Point[]
 }
 
-export function buildCatalogApi(bundle: RawCatalogBundle, rules: Rules) {
+export function buildCatalogApi(
+  bundle: RawCatalogBundle,
+  rules: Rules,
+  aliases: AliasMap = {},
+) {
   const catalog = buildProfile(bundle.base, bundle.cn, rules)
   const { songs, cs, T, F, S, views } = catalog
-  const searchIndex = createSearchIndex(catalog)
+  const searchIndex = createSearchIndex(catalog, aliases)
 
   const title = (songId: number) =>
     songId < 0 ? 'RANDOM' : songs[songId]?.name.trim() || '（全角空格）'

@@ -10,6 +10,7 @@
     "verify": "node scripts/check-source.ts",
     "regenerate": "node scripts/regenerate.ts && node scripts/cn.ts",
     "data": "node scripts/regenerate.ts --write && node scripts/cn.ts --write",
+    "fetch:aliases": "node scripts/fetch-aliases.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test:ui": "node tests/ui.ts",
@@ -45,7 +46,7 @@
     "vite": "^8.4.4"
   },
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22.18.0"
   }

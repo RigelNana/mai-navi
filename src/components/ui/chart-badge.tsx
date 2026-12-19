@@ -3,10 +3,10 @@ import { useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 
 const DIFF_STYLE = [
-  'bg-[var(--diff-0-bg)] text-[var(--diff-0-fg)] ring-1 ring-inset ring-[var(--diff-0-border)]/60',
-  'bg-[var(--diff-1-bg)] text-[var(--diff-1-fg)] ring-1 ring-inset ring-[var(--diff-1-border)]/60',
-  'bg-[var(--diff-2-bg)] text-[var(--diff-2-fg)] ring-1 ring-inset ring-[var(--diff-2-border)]/60',
-  'bg-[var(--diff-3-bg)] text-[var(--diff-3-fg)] ring-1 ring-inset ring-[var(--diff-3-border)]/60',
+  'bg-[var(--diff-0-bg)] text-[var(--diff-0-fg)]',
+  'bg-[var(--diff-1-bg)] text-[var(--diff-1-fg)]',
+  'bg-[var(--diff-2-bg)] text-[var(--diff-2-fg)]',
+  'bg-[var(--diff-3-bg)] text-[var(--diff-3-fg)]',
   // Re:MASTER: authentic maimai purple-on-white (白底紫字紫边)
   'bg-[var(--diff-4-bg)] text-[var(--diff-4-fg)] ring-1 ring-inset ring-[var(--diff-4-border)]',
 ] as const

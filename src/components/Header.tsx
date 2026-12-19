@@ -96,7 +96,7 @@ export function Header({
             onClick={onToggleTheme}
             aria-label={isDark ? '切换为日间模式' : '切换为夜间模式'}
             title={isDark ? '切换为日间模式' : '切换为夜间模式'}
-            className="inline-flex size-8.5 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] transition-[background-color,border-color,color,transform] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
+            className="inline-flex size-8.5 items-center justify-center rounded-lg text-[var(--fg-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
           >
             <span key={themeMode} className="anim-icon-pop inline-flex">
               {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
@@ -108,7 +108,7 @@ export function Header({
             onClick={onOpenSettings}
             aria-label="导航设置"
             title="导航设置"
-            className="inline-flex size-8.5 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] transition-[background-color,border-color,color,transform] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
+            className="inline-flex size-8.5 items-center justify-center rounded-lg text-[var(--fg-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
           >
             <Settings2 size={16} strokeWidth={2} />
           </button>
