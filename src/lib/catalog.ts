@@ -22,7 +22,7 @@ import {
 } from '../model'
 import { buildProfile, CN, profileKey, type CNData } from '../profiles'
 import type { AliasMap } from './aliases'
-import { createSearchIndex, type SearchMatch } from './search'
+import { createSearchIndex, type SearchMatch, type SongSearchIndex } from './search'
 
 export type RawCatalogBundle = {
   base: Catalog
@@ -182,7 +182,14 @@ export function buildCatalogApi(
 ) {
   const catalog = buildProfile(bundle.base, bundle.cn, rules)
   const { songs, cs, T, F, S, views } = catalog
-  const searchIndex = createSearchIndex(catalog, aliases)
+  // Pre-index charts per song once for O(1) lookup in UI controls
+  const chartsBySong: Chart[][] = Array.from({ length: songs.length }, () => [])
+  for (const c of cs) {
+    chartsBySong[c.i]?.push(c)
+  }
+  // Build full search index lazily on first search so region/direction flips stay instant on mobile
+  let searchIndex: SongSearchIndex | null = null
+  const getSearchIndex = () => (searchIndex ??= createSearchIndex(catalog, aliases))
 
   const title = (songId: number) =>
     songId < 0 ? 'RANDOM' : songs[songId]?.name.trim() || '（全角空格）'
@@ -229,7 +236,7 @@ export function buildCatalogApi(
   }
 
   const search = (query: string, cut: string): SearchMatch[] =>
-    searchIndex.search(query, (id) => isActive(id, cut))
+    getSearchIndex().search(query, (id) => isActive(id, cut))
 
   const translateMenuKey = (rawKey: string): string => {
     switch (rawKey) {
@@ -327,6 +334,7 @@ export function buildCatalogApi(
     F,
     S,
     views,
+    chartsBySong,
     title,
     chart,
     songIdOf,

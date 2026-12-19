@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-import { m } from 'motion/react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type SegmentedOption<T extends string> = {
@@ -12,15 +11,7 @@ export type SegmentedOption<T extends string> = {
   idleClassName?: string
 }
 
-const SPRING = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.82,
-}
-
 export function SegmentedControl<T extends string>({
-  layoutId,
   value,
   options,
   onChange,
@@ -29,7 +20,7 @@ export function SegmentedControl<T extends string>({
   fullWidth = false,
   className,
 }: {
-  layoutId: string
+  layoutId?: string
   value: T
   options: SegmentedOption<T>[]
   onChange: (next: T) => void
@@ -39,14 +30,77 @@ export function SegmentedControl<T extends string>({
   className?: string
 }) {
   const isCompact = size === '2xs' || size === 'xs'
-  const innerRadius = isCompact ? 6 : 7
+  const pad = isCompact ? 2 : 3
+  const activeIdx = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  )
+  const activeOpt = options[activeIdx]
+
+  // For variable-width rails, measure ONLY the active button on change/resize
+  const railRef = useRef<HTMLDivElement>(null)
+  const btnRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [rect, setRect] = useState<{ left: number; width: number } | null>(null)
+  const [animate, setAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    if (fullWidth) {
+      // Equal-width rails need zero DOM measurement; enable transition after first paint
+      if (!animate) {
+        const raf = requestAnimationFrame(() => setAnimate(true))
+        return () => cancelAnimationFrame(raf)
+      }
+      return
+    }
+    const measure = () => {
+      const btn = btnRefs.current[activeIdx]
+      if (!btn) return
+      setRect({ left: btn.offsetLeft, width: btn.offsetWidth })
+    }
+    measure()
+    if (!animate) {
+      const raf = requestAnimationFrame(() => setAnimate(true))
+      const el = railRef.current
+      if (!el || typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf)
+      const ro = new ResizeObserver(measure)
+      ro.observe(el)
+      return () => {
+        cancelAnimationFrame(raf)
+        ro.disconnect()
+      }
+    }
+    const el = railRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fullWidth, activeIdx, options.length, animate])
+
+  const indicatorStyle = fullWidth
+    ? {
+        top: pad,
+        bottom: pad,
+        left: pad,
+        width: `calc((100% - ${pad * 2}px) / ${options.length})`,
+        transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
+      }
+    : rect
+      ? {
+          top: pad,
+          bottom: pad,
+          left: 0,
+          width: rect.width,
+          transform: `translate3d(${rect.left}px, 0, 0)`,
+        }
+      : { opacity: 0 }
 
   return (
     <div
+      ref={railRef}
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center bg-[var(--bg-subtle)]',
+        'relative inline-flex items-center bg-[var(--bg-subtle)]',
         isCompact ? 'rounded-lg p-[2px]' : 'rounded-[10px] p-[3px]',
         fullWidth && 'grid w-full',
         size === '2xs' && 'h-6',
@@ -61,17 +115,36 @@ export function SegmentedControl<T extends string>({
           : undefined
       }
     >
-      {options.map((opt) => {
+      {/* Single GPU-composited sliding indicator — zero main-thread rAF */}
+      <span
+        aria-hidden="true"
+        style={indicatorStyle}
+        className={cn(
+          'pointer-events-none absolute will-change-transform motion-reduce:transition-none',
+          isCompact ? 'rounded-[6px]' : 'rounded-[7px]',
+          animate &&
+            (fullWidth
+              ? 'transition-[transform,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]'
+              : 'transition-[transform,width,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]'),
+          activeOpt?.activeClassName ??
+            'bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]',
+        )}
+      />
+
+      {options.map((opt, idx) => {
         const active = opt.value === value
         return (
           <button
             key={opt.value}
+            ref={(el) => {
+              btnRefs.current[idx] = el
+            }}
             type="button"
             disabled={opt.disabled}
             aria-pressed={active}
             onClick={() => !active && onChange(opt.value)}
             className={cn(
-              'relative inline-flex h-full min-w-0 items-center justify-center font-medium select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-35',
+              'relative z-10 inline-flex h-full min-w-0 items-center justify-center font-medium select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-35',
               isCompact ? 'rounded-[6px]' : 'rounded-[7px]',
               size === '2xs' && 'px-2 text-[10.5px] font-medium',
               size === 'xs' && 'px-2.5 text-[11px] font-semibold',
@@ -87,21 +160,7 @@ export function SegmentedControl<T extends string>({
                   ),
             )}
           >
-            {active && (
-              <m.span
-                layoutId={layoutId}
-                transition={SPRING}
-                style={{ borderRadius: innerRadius }}
-                aria-hidden="true"
-                className={cn(
-                  'absolute inset-0',
-                  isCompact ? 'rounded-[6px]' : 'rounded-[7px]',
-                  opt.activeClassName ??
-                    'bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]',
-                )}
-              />
-            )}
-            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1">
+            <span className="inline-flex min-w-0 items-center justify-center gap-1">
               {opt.icon && (
                 <span
                   aria-hidden="true"

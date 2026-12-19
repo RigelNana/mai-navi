@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Moon, Settings2, Sun } from 'lucide-react'
 import { CN } from '@/profiles'
 import type { ThemeMode } from '@/lib/theme'
@@ -50,7 +51,7 @@ function BrandLogo() {
   )
 }
 
-export function Header({
+export const Header = memo(function Header({
   cut,
   onChangeRegion,
   themeMode,
@@ -77,7 +78,7 @@ export function Header({
   ]
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 bg-[var(--bg-surface)]/95 sm:bg-[var(--bg-surface)]/90 sm:backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-2 px-4 sm:px-6">
         <BrandLogo />
 
@@ -116,4 +117,4 @@ export function Header({
       </div>
     </header>
   )
-}
+})

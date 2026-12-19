@@ -40,9 +40,12 @@ function usePersistedState<T>(key: string, fallback: T) {
   })
 
   useEffect(() => {
-    try {
-      localStorage.setItem('mainavi.' + key, JSON.stringify(value))
-    } catch {}
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem('mainavi.' + key, JSON.stringify(value))
+      } catch {}
+    }, 120)
+    return () => window.clearTimeout(timer)
   }, [key, value])
 
   return [value, setValue] as const
@@ -51,11 +54,11 @@ function usePersistedState<T>(key: string, fallback: T) {
 function BootSkeleton() {
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-canvas)]">
-      <div className="h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+      <div className="h-14 bg-[var(--bg-surface)]" />
       <div className="mx-auto max-w-[1040px] px-4 py-6 sm:px-6 sm:py-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)]">
-          <div className="h-[490px] animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
-          <div className="h-[490px] animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+          <div className="h-[490px] animate-pulse rounded-2xl bg-[var(--bg-surface)]" />
+          <div className="h-[490px] animate-pulse rounded-2xl bg-[var(--bg-surface)]" />
         </div>
       </div>
     </div>
@@ -103,7 +106,7 @@ export function App() {
   if (isError) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--bg-canvas)] p-6">
-        <div className="w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center shadow-[var(--shadow-card)]">
+        <div className="w-full max-w-sm rounded-2xl bg-[var(--bg-surface)] p-6 text-center shadow-[var(--shadow-card)]">
           <p className="text-base font-semibold text-[var(--fg-primary)]">曲库加载失败</p>
           <p className="mt-1.5 text-xs text-[var(--fg-muted)]">
             请检查网络连接后重试。首次加载完成后支持离线使用。
@@ -338,7 +341,7 @@ function Workspace({
 
   return (
     <JacketOnlineContext.Provider value={onlineJackets}>
-      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--fg-primary)]">
+      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--fg-primary)] lg:h-[100dvh] lg:overflow-hidden">
         <Header
           cut={rules.cut}
           onChangeRegion={handleRegionChange}
@@ -347,8 +350,8 @@ function Workspace({
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:items-stretch">
+        <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:min-h-0 lg:overflow-hidden lg:py-7">
+          <div className="grid grid-cols-1 gap-6 lg:max-h-full lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
             <PlannerPanel
               start={start}
               goal={goal}
@@ -361,21 +364,24 @@ function Workspace({
               onOpenPicker={openPicker}
             />
 
-            <RoutePanel
-              route={routeQuery.data?.route}
-              routeStart={routeQuery.data?.start ?? start}
-              routeRules={routeQuery.data?.rules ?? rules}
-              isFetching={routeQuery.isFetching}
-              isError={routeQuery.isError}
-              onRetry={() => routeQuery.refetch()}
-              onArrive={(pt) => {
-                const prev = start
-                setStart(pt)
-                pushToast(`已更新起点为《${title(songIdOf(pt))}》`, () => setStart(prev))
-              }}
-              onResetFilters={() => applyRules({ ...DEFAULT_RULES, cut: rules.cut })}
-              onCopied={() => pushToast('路线已复制到剪贴板')}
-            />
+            <div className="min-w-0 lg:relative lg:min-h-0">
+              <RoutePanel
+                className="lg:absolute lg:inset-0"
+                route={routeQuery.data?.route}
+                routeStart={routeQuery.data?.start ?? start}
+                routeRules={routeQuery.data?.rules ?? rules}
+                isFetching={routeQuery.isFetching}
+                isError={routeQuery.isError}
+                onRetry={() => routeQuery.refetch()}
+                onArrive={(pt) => {
+                  const prev = start
+                  setStart(pt)
+                  pushToast(`已更新起点为《${title(songIdOf(pt))}》`, () => setStart(prev))
+                }}
+                onResetFilters={() => applyRules({ ...DEFAULT_RULES, cut: rules.cut })}
+                onCopied={() => pushToast('路线已复制到剪贴板')}
+              />
+            </div>
           </div>
         </main>
 

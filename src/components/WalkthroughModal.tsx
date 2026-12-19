@@ -146,7 +146,7 @@ export function WalkthroughModal({
       bodyClassName="px-5 py-4"
       footer={
         <div className="flex items-center gap-2.5">
-          <Button variant="outline" size="lg" disabled={safeIdx === 0} onClick={stepPrev}>
+          <Button variant="secondary" size="lg" disabled={safeIdx === 0} onClick={stepPrev}>
             <ArrowLeft size={16} />
             上一步
           </Button>

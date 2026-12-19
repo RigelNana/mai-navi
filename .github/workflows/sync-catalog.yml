@@ -1,0 +1,66 @@
+name: Sync Song Catalog
+
+on:
+  schedule:
+    # Weekly catalog check every Monday at 02:30 UTC
+    - cron: '30 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch latest LXNS & Diving-Fish song catalogs
+        run: npm run fetch:catalog
+
+      - name: Run full verification suite
+        run: npm run check
+
+      - name: Check for catalog changes
+        id: diff
+        run: |
+          if git diff --quiet data/lx.json data/df.json src/cn.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/sync-song-catalog"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add data/lx.json data/df.json src/cn.json
+          git commit -m "chore(data): sync latest LXNS & Diving-Fish song catalogs"
+          git push -f origin "$BRANCH"
+          if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(data): sync latest LXNS & Diving-Fish song catalogs" \
+              --body "Automated sync from LXNS and Diving-Fish public maimai DX song APIs. All checks and shortest-path tests passed."
+          fi

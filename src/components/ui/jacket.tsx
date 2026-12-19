@@ -58,7 +58,7 @@ export function Jacket({
           onLoad={() => setLoadedId(songId)}
           onError={() => setAttempt({ id: songId, idx: urlIdx + 1 })}
           className={cn(
-            'absolute inset-0 size-full object-cover transition-[opacity,transform] duration-200 group-hover:scale-[1.04]',
+            'absolute inset-0 size-full object-cover transition-opacity duration-200',
             isLoaded ? 'opacity-100' : 'opacity-0',
           )}
         />

@@ -18,15 +18,15 @@
 :root {
   color-scheme: light;
 
-  /* Crisp shadcn-style neutral palette */
-  --bg-canvas: #fafafa;
+  /* Crisp tonal palette — panels separate cleanly from canvas with zero outer borders */
+  --bg-canvas: #f2f2f5;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --bg-hover: #ececef;
-  --bg-active: #e4e4e7;
+  --bg-subtle: #f4f4f6;
+  --bg-hover: #ebebef;
+  --bg-active: #e2e2e8;
 
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
+  --border-subtle: #e7e7ec;
+  --border-strong: #d4d4dc;
 
   --fg-primary: #09090b;
   --fg-secondary: #52525b;
@@ -91,13 +91,13 @@
   color-scheme: dark;
 
   --bg-canvas: #09090b;
-  --bg-surface: #111113;
-  --bg-subtle: #18181b;
-  --bg-hover: #222226;
-  --bg-active: #27272a;
+  --bg-surface: #141417;
+  --bg-subtle: #1e1e23;
+  --bg-hover: #27272e;
+  --bg-active: #2e2e36;
 
-  --border-subtle: #27272a;
-  --border-strong: #3f3f46;
+  --border-subtle: #27272e;
+  --border-strong: #3f3f48;
 
   --fg-primary: #fafafa;
   --fg-secondary: #a1a1aa;

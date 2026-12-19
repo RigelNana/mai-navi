@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    # Daily refresh at 02:00 UTC (10:00 CST) to sync live song & alias snapshots
+    - cron: '0 2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +34,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Sync live song catalog (with safe fallback)
+        if: github.event_name != 'pull_request'
+        run: npm run fetch:catalog -- --safe
 
       - name: Run checks and tests
         run: npm run check

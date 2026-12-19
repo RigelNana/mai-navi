@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -94,21 +94,18 @@ function StepRow({
   }, [open, step.trail, catalog, cut])
 
   return (
-    <div
-      style={{ animationDelay: `${Math.min(index, 5) * 26}ms` }}
-      className="anim-step"
-    >
+    <div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="group flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors duration-150 hover:bg-[var(--bg-subtle)]/55 sm:px-6"
+        className="group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-150 hover:bg-[var(--bg-subtle)]/75"
       >
         <span className="tnum mt-2 w-4 shrink-0 text-xs font-medium text-[var(--fg-muted)]">
           {index + 1}
         </span>
 
-        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] transition-colors duration-150 group-hover:bg-[var(--bg-hover)] group-hover:text-[var(--fg-primary)]">
+        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] transition-colors duration-150 group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--fg-primary)]">
           <Icon size={16} strokeWidth={1.75} />
         </span>
 
@@ -146,8 +143,8 @@ function StepRow({
 
       <div className="accordion-content" data-open={open}>
         <div className="accordion-inner">
-          <div className="bg-[var(--bg-subtle)]/35 pr-5 pb-3.5 pl-[54px] text-xs sm:pr-6 sm:pl-[86px]">
-            <div className="mb-2 flex flex-wrap items-center gap-1.5 pt-2 text-[11px] text-[var(--fg-muted)]">
+          <div className="pr-3 pb-2.5 pl-[56px] text-xs">
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--fg-muted)]">
               <span>
                 {modeLabel(step.from)} · {tabName(step.from)}
               </span>
@@ -156,13 +153,13 @@ function StepRow({
                 {modeLabel(step.to)} · {tabName(step.to)}
               </span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {step.trail.map((pt, idx) => {
                 const pos = trailPositions[idx]
                 return (
                   <div
                     key={idx}
-                    className="flex items-center gap-2.5 rounded-lg px-2 py-1 -mx-2 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
+                    className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
                   >
                     <Jacket songId={songIdOf(pt)} size={24} className="rounded-md" />
                     <span className="min-w-0 flex-1 truncate">{describePoint(pt)}</span>
@@ -189,7 +186,8 @@ function StepRow({
   )
 }
 
-export function RoutePanel({
+export const RoutePanel = memo(function RoutePanel({
+  className,
   route,
   routeStart,
   routeRules,
@@ -200,6 +198,7 @@ export function RoutePanel({
   onResetFilters,
   onCopied,
 }: {
+  className?: string
   route: Route | null | undefined
   routeStart: Point
   routeRules: Rules
@@ -262,7 +261,10 @@ export function RoutePanel({
   return (
     <section
       aria-label="最短路线结果"
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+      className={cn(
+        'relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[var(--bg-surface)] shadow-[var(--shadow-card)]',
+        className,
+      )}
     >
       {showBusy && (
         <div
@@ -273,8 +275,8 @@ export function RoutePanel({
         </div>
       )}
 
-      {/* Clean Minimal Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6 sm:py-5">
+      {/* Pinned Clean Header */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)]/45 px-5 py-4 sm:px-6 sm:py-5">
         <div>
           <div className="text-xs font-medium text-[var(--fg-muted)]">最短路线</div>
           <div
@@ -288,7 +290,7 @@ export function RoutePanel({
               </strong>
               <span className="text-xs font-medium text-[var(--fg-secondary)]">次按键</span>
             </span>
-            <span className="h-4 w-px bg-[var(--border-subtle)]" />
+            <span className="h-4 w-px bg-[var(--border-subtle)]/65" />
             <span className="flex items-baseline gap-1">
               <strong className="tnum text-xl leading-none font-semibold text-[var(--fg-primary)]">
                 {route ? groups.length : '—'}
@@ -300,7 +302,7 @@ export function RoutePanel({
 
         <div className="flex items-center gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="md"
             disabled={!route}
             onClick={handleCopy}
@@ -328,7 +330,7 @@ export function RoutePanel({
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
           <p className="text-sm font-medium text-[var(--fg-primary)]">路线计算失败</p>
           <p className="mt-1 text-xs text-[var(--fg-muted)]">请重试或刷新页面</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
+          <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
             <RotateCcw size={14} />
             重试
           </Button>
@@ -339,15 +341,15 @@ export function RoutePanel({
           <p className="mt-1 max-w-xs text-xs text-[var(--fg-muted)]">
             请检查导航设置中是否关闭了切换分类、难度或谱型选项。
           </p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={onResetFilters}>
+          <Button variant="secondary" size="sm" className="mt-4" onClick={onResetFilters}>
             恢复默认规则
           </Button>
         </div>
       ) : route === undefined ? (
-        <div className="divide-y divide-[var(--border-subtle)]">
+        <div className="space-y-1 p-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3.5 px-6 py-4">
-              <div className="size-9 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+            <div key={i} className="flex items-center gap-3.5 px-3 py-3">
+              <div className="size-8.5 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
               <div className="flex-1 space-y-2">
                 <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--bg-subtle)]" />
                 <div className="h-3 w-44 animate-pulse rounded bg-[var(--bg-subtle)]" />
@@ -358,22 +360,24 @@ export function RoutePanel({
       ) : (
         <div
           className={cn(
-            'flex flex-1 flex-col justify-between transition-opacity duration-150',
+            'flex min-h-0 flex-1 flex-col transition-opacity duration-150',
             showBusy && 'opacity-65',
           )}
         >
-          {/* Flat full-bleed hairline step rows — ZERO nested cards */}
+          {/* Internally scrollable step list — zero harsh row dividers */}
           {groups.length > 0 ? (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {groups.map((step, idx) => (
-                <StepRow
-                  key={`${routeSig}-${idx}-${step.action}-${step.to.e}`}
-                  step={step}
-                  index={idx}
-                  cut={routeRules.cut}
-                  onJumpToPoint={onArrive}
-                />
-              ))}
+            <div className="min-h-0 flex-1 overflow-y-auto p-2.5 sm:p-3">
+              <div className="space-y-0.5">
+                {groups.map((step, idx) => (
+                  <StepRow
+                    key={`${idx}-${step.action}-${step.to.e}`}
+                    step={step}
+                    index={idx}
+                    cut={routeRules.cut}
+                    onJumpToPoint={onArrive}
+                  />
+                ))}
+              </div>
             </div>
           ) : (
             <div className="flex flex-1 items-center justify-center px-6 py-12 text-center">
@@ -384,8 +388,8 @@ export function RoutePanel({
             </div>
           )}
 
-          {/* Clean Full-Bleed Bottom Arrival Strip */}
-          <div className="mt-auto flex items-center gap-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 px-5 py-4 sm:px-6">
+          {/* Pinned Borderless Tonal Arrival Strip */}
+          <div className="mt-auto flex shrink-0 items-center gap-3.5 bg-[var(--bg-subtle)]/60 px-5 py-4 sm:px-6">
             <Jacket songId={landingId} size={46} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--fg-muted)]">
@@ -404,10 +408,10 @@ export function RoutePanel({
             </div>
             {route.total > 0 && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => onArrive(landing)}
-                className="shrink-0"
+                className="shrink-0 bg-[var(--bg-surface)] shadow-2xs hover:bg-[var(--bg-hover)] dark:bg-[var(--bg-active)] dark:hover:bg-[var(--border-strong)]/60"
               >
                 <Check size={14} />
                 设为起点
@@ -444,4 +448,4 @@ export function RoutePanel({
       </ModalDialog>
     </section>
   )
-}
+})

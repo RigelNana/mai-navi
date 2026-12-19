@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { m } from 'motion/react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   ArrowDownAZ,
@@ -26,14 +25,6 @@ import { ChartBadge } from './ui/chart-badge'
 const FILTER_SHORT = ['流派', '曲名', '等级', '版本', '全部'] as const
 const SORT_SHORT = ['曲名序', '等级', '日期', 'BPM'] as const
 const DIFF_LABELS = ['BAS', 'ADV', 'EXP', 'MAS', 'Re:M'] as const
-
-const SPRING = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.82,
-}
-
 const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
 const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
 
@@ -46,7 +37,37 @@ const DIFF_PILL_BG = [
   'bg-[var(--diff-4-solid)] ring-[1.5px] ring-inset ring-[var(--diff-4-border)] shadow-[0_1px_6px_rgb(168_85_247/0.22)]',
 ] as const
 
-export function PlannerPanel({
+const FILTER_OPTIONS: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => {
+  const Icon = FILTER_ICONS[idx]
+  return { value: String(idx), label, icon: <Icon size={12} strokeWidth={1.9} /> }
+})
+
+const SORT_OPTIONS: SegmentedOption<string>[] = SORT_SHORT.map((label, idx) => {
+  const Icon = SORT_ICONS[idx]
+  return { value: String(idx), label, icon: <Icon size={12} strokeWidth={1.9} /> }
+})
+
+const START_TYPE_OPTIONS: SegmentedOption<string>[] = [
+  {
+    value: '0',
+    label: types[0],
+    activeClassName: 'bg-[var(--type-std-solid)]',
+    idleClassName: 'hover:text-[var(--type-std-fg)]',
+  },
+  {
+    value: '1',
+    label: types[1],
+    activeClassName: 'bg-[var(--type-dx-solid)]',
+    idleClassName: 'hover:text-[var(--type-dx-fg)]',
+  },
+]
+
+const VERSION_DIR_OPTIONS: SegmentedOption<'old' | 'new'>[] = [
+  { value: 'old', label: '旧→新' },
+  { value: 'new', label: '新→旧' },
+]
+
+export const PlannerPanel = memo(function PlannerPanel({
   start,
   goal,
   cut,
@@ -67,8 +88,14 @@ export function PlannerPanel({
   onSwap: () => void
   onOpenPicker: (which: 'start' | 'goal') => void
 }) {
-  const { catalog, songs, cs, T, views, songIdOf, chart, tabName, title } = useCatalog()
+  const { catalog, songs, cs, T, views, chartsBySong, songIdOf, chart, tabName, title } = useCatalog()
   const [swappedTick, setSwappedTick] = useState(0)
+  const [diffAnimate, setDiffAnimate] = useState(false)
+
+  // Goal difficulty variable-width rail (44px "不限" + 5 equal columns)
+  const goalDiffRailRef = useRef<HTMLDivElement>(null)
+  const goalDiffBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [goalDiffRect, setGoalDiffRect] = useState<{ left: number; width: number } | null>(null)
 
   const { f, s, r } = start
   const startSongId = songIdOf(start)
@@ -76,6 +103,9 @@ export function PlannerPanel({
   const startChart = chart(start)
   const startDiff = r >> 1
   const startPref = r % 2
+  const effectiveOriginDiff = startChart ? startChart.d : startDiff
+
+  const goalCharts = chartsBySong[goal.i] ?? []
 
   const goalChart =
     goal.d < 0
@@ -83,82 +113,76 @@ export function PlannerPanel({
       : cs[views[goal.d * 2 + (goal.b < 0 ? startPref : goal.b)][goal.i]]
   const displayGoalChart = goalChart && goalChart.d === goal.d ? goalChart : undefined
 
-  const findChart = (
-    songId: number,
-    diff: number,
-    preferredType: number,
-    strictType: boolean,
-  ): Chart | undefined => {
-    if (songId < 0) return undefined
-    if (strictType && preferredType >= 0) {
-      return cs.find((c) => c.i === songId && c.d === diff && c.b === preferredType)
+  const findGoalChart = (diff: number): Chart | undefined => {
+    if (goal.b >= 0) {
+      return goalCharts.find((c) => c.d === diff && c.b === goal.b)
     }
-    const pref = preferredType >= 0 ? preferredType : startPref
     return (
-      cs.find((c) => c.i === songId && c.d === diff && c.b === pref) ??
-      cs.find((c) => c.i === songId && c.d === diff)
+      goalCharts.find((c) => c.d === diff && c.b === startPref) ??
+      goalCharts.find((c) => c.d === diff)
     )
   }
 
-  const goalHasStd = cs.some((c) => c.i === goal.i && c.b === 0)
-  const goalHasDx = cs.some((c) => c.i === goal.i && c.b === 1)
+  const goalHasStd = useMemo(() => goalCharts.some((c) => c.b === 0), [goalCharts])
+  const goalHasDx = useMemo(() => goalCharts.some((c) => c.b === 1), [goalCharts])
 
-  const filterOptions: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => {
-    const Icon = FILTER_ICONS[idx]
-    return {
-      value: String(idx),
-      label,
-      icon: <Icon size={12} strokeWidth={1.9} />,
+  const goalTypeOptions = useMemo<SegmentedOption<string>[]>(
+    () => [
+      { value: '-1', label: '不限' },
+      {
+        value: '0',
+        label: types[0],
+        disabled: !goalHasStd,
+        activeClassName: 'bg-[var(--type-std-solid)]',
+        idleClassName: 'hover:text-[var(--type-std-fg)]',
+      },
+      {
+        value: '1',
+        label: types[1],
+        disabled: !goalHasDx,
+        activeClassName: 'bg-[var(--type-dx-solid)]',
+        idleClassName: 'hover:text-[var(--type-dx-fg)]',
+      },
+    ],
+    [goalHasStd, goalHasDx],
+  )
+
+  const goalActiveSlot = goal.d + 1 // 0 = 不限, 1..5 = BAS..Re:M
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = goalDiffBtnRefs.current[goalActiveSlot]
+      if (!btn) return
+      setGoalDiffRect({ left: btn.offsetLeft, width: btn.offsetWidth })
     }
-  })
-
-  const sortOptions: SegmentedOption<string>[] = SORT_SHORT.map((label, idx) => {
-    const Icon = SORT_ICONS[idx]
-    return {
-      value: String(idx),
-      label,
-      icon: <Icon size={12} strokeWidth={1.9} />,
+    measure()
+    if (!diffAnimate) {
+      const raf = requestAnimationFrame(() => setDiffAnimate(true))
+      const el = goalDiffRailRef.current
+      if (!el || typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf)
+      const ro = new ResizeObserver(measure)
+      ro.observe(el)
+      return () => {
+        cancelAnimationFrame(raf)
+        ro.disconnect()
+      }
     }
-  })
+    const el = goalDiffRailRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [goalActiveSlot, diffAnimate])
 
-  const startTypeOptions: SegmentedOption<string>[] = [
-    {
-      value: '0',
-      label: types[0],
-      activeClassName: 'bg-[var(--type-std-solid)]',
-      idleClassName: 'hover:text-[var(--type-std-fg)]',
-    },
-    {
-      value: '1',
-      label: types[1],
-      activeClassName: 'bg-[var(--type-dx-solid)]',
-      idleClassName: 'hover:text-[var(--type-dx-fg)]',
-    },
-  ]
-
-  const goalTypeOptions: SegmentedOption<string>[] = [
-    { value: '-1', label: '不限' },
-    {
-      value: '0',
-      label: types[0],
-      disabled: !goalHasStd,
-      activeClassName: 'bg-[var(--type-std-solid)]',
-      idleClassName: 'hover:text-[var(--type-std-fg)]',
-    },
-    {
-      value: '1',
-      label: types[1],
-      disabled: !goalHasDx,
-      activeClassName: 'bg-[var(--type-dx-solid)]',
-      idleClassName: 'hover:text-[var(--type-dx-fg)]',
-    },
-  ]
-
-  const randomTabOptions: SelectOption[] = startIsRandom
-    ? oneOrder(catalog, f, s, r, cut)
-        .map((group, idx) => (group.length ? { value: String(idx), label: T[f][idx] } : null))
-        .filter((x): x is SelectOption => x !== null)
-    : []
+  const randomTabOptions = useMemo<SelectOption[]>(
+    () =>
+      startIsRandom
+        ? oneOrder(catalog, f, s, r, cut)
+            .map((group, idx) => (group.length ? { value: String(idx), label: T[f][idx] } : null))
+            .filter((x): x is SelectOption => x !== null)
+        : [],
+    [startIsRandom, catalog, f, s, r, cut, T],
+  )
 
   const handleGoalTypeChange = (nextVal: string) => {
     const nextType = Number(nextVal)
@@ -167,7 +191,7 @@ export function PlannerPanel({
       return
     }
     const keepDiff =
-      goal.d < 0 || cs.some((c) => c.i === goal.i && c.b === nextType && c.d === goal.d)
+      goal.d < 0 || goalCharts.some((c) => c.b === nextType && c.d === goal.d)
     onUpdateGoal({ ...goal, b: nextType, d: keepDiff ? goal.d : -1 })
   }
 
@@ -180,23 +204,19 @@ export function PlannerPanel({
   return (
     <section
       aria-label="选曲与机台设置"
-      className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:sticky lg:top-[76px]"
+      className="min-w-0 rounded-2xl bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:max-h-full lg:overflow-y-auto"
     >
-      {/* Zero-dropdown Spring Segmented Machine Controls */}
-      <div className="space-y-3 border-b border-[var(--border-subtle)] pb-4">
+      {/* Zero-dropdown GPU-Composited Segmented Machine Controls */}
+      <div className="space-y-3 pb-1">
         <div className="space-y-1.5">
           <div className="flex h-6 items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--fg-muted)]">机台分类</span>
             {f === 3 && (
               <SegmentedControl
-                layoutId="version-direction-pill"
                 ariaLabel="版本排序方向"
                 size="2xs"
                 value={catalog.oldFirst ? 'old' : 'new'}
-                options={[
-                  { value: 'old', label: '旧→新' },
-                  { value: 'new', label: '新→旧' },
-                ]}
+                options={VERSION_DIR_OPTIONS}
                 onChange={(v) => {
                   if ((v === 'old') !== Boolean(catalog.oldFirst)) onToggleVersionDirection()
                 }}
@@ -205,12 +225,11 @@ export function PlannerPanel({
             )}
           </div>
           <SegmentedControl
-            layoutId="machine-filter-rail"
             ariaLabel="机台分类方式"
             size="sm"
             fullWidth
             value={String(f)}
-            options={filterOptions}
+            options={FILTER_OPTIONS}
             onChange={(v) => onUpdateMachine(Number(v), s, r)}
           />
         </div>
@@ -218,19 +237,18 @@ export function PlannerPanel({
         <div className="space-y-1.5">
           <span className="block text-xs font-medium text-[var(--fg-muted)]">机台排序</span>
           <SegmentedControl
-            layoutId="machine-sort-rail"
             ariaLabel="机台排序方式"
             size="sm"
             fullWidth
             value={String(s)}
-            options={sortOptions}
+            options={SORT_OPTIONS}
             onChange={(v) => onUpdateMachine(f, Number(v), r)}
           />
         </div>
       </div>
 
       {/* Origin */}
-      <div key={`start-${swappedTick}`} className={swappedTick > 0 ? 'anim-swap pt-4' : 'pt-4'}>
+      <div key={`start-${swappedTick}`} className={swappedTick > 0 ? 'anim-swap pt-5' : 'pt-5'}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
             <LocateFixed size={13} strokeWidth={2} className="text-[var(--fg-muted)]" />
@@ -238,11 +256,10 @@ export function PlannerPanel({
           </div>
           {!startIsRandom && (
             <SegmentedControl
-              layoutId="origin-chart-type"
               ariaLabel="起点谱型偏好"
               size="xs"
               value={String(startPref)}
-              options={startTypeOptions}
+              options={START_TYPE_OPTIONS}
               onChange={(v) => onUpdateMachine(f, s, (r & ~1) + Number(v))}
             />
           )}
@@ -277,7 +294,7 @@ export function PlannerPanel({
               </div>
             )}
           </div>
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-colors duration-150 group-hover:text-[var(--fg-primary)]">
             <Search size={15} />
           </span>
         </button>
@@ -297,14 +314,31 @@ export function PlannerPanel({
             <div
               role="group"
               aria-label="起点难度"
-              className="grid grid-cols-5 rounded-xl bg-[var(--bg-subtle)] p-[3px]"
+              className="relative grid grid-cols-5 rounded-xl bg-[var(--bg-subtle)] p-[3px]"
             >
+              {/* Pure GPU-composited sliding difficulty capsule */}
+              <span
+                aria-hidden="true"
+                style={{
+                  top: 3,
+                  bottom: 3,
+                  left: 3,
+                  width: 'calc((100% - 6px) / 5)',
+                  transform: `translate3d(${effectiveOriginDiff * 100}%, 0, 0)`,
+                }}
+                className={cn(
+                  'pointer-events-none absolute rounded-[9px] will-change-transform motion-reduce:transition-none',
+                  diffAnimate &&
+                    'transition-[transform,background-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
+                  DIFF_PILL_BG[effectiveOriginDiff],
+                )}
+              />
+
               {diffs.map((diffName, d) => {
                 const viewIdx = views[d * 2 + startPref]?.[startSongId] ?? -1
                 const viewChart = viewIdx >= 0 ? cs[viewIdx] : undefined
                 const c = viewChart && viewChart.d === d ? viewChart : undefined
-                const effectiveDiff = startChart ? startChart.d : startDiff
-                const active = effectiveDiff === d
+                const active = effectiveOriginDiff === d
                 const disabled = !c
                 const lvText = c ? T[2][c.l] : '—'
 
@@ -317,7 +351,7 @@ export function PlannerPanel({
                     aria-pressed={active}
                     onClick={() => onUpdateMachine(f, s, d * 2 + startPref)}
                     className={cn(
-                      'relative flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
+                      'relative z-10 flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
                       active
                         ? d === 4
                           ? 'text-[var(--diff-4-solid-fg)]'
@@ -325,19 +359,10 @@ export function PlannerPanel({
                         : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]',
                     )}
                   >
-                    {active && (
-                      <m.span
-                        layoutId="origin-diff-capsule"
-                        transition={SPRING}
-                        style={{ borderRadius: 9 }}
-                        aria-hidden="true"
-                        className={cn('absolute inset-0 rounded-[9px]', DIFF_PILL_BG[d])}
-                      />
-                    )}
-                    <span className="relative z-10 text-[9.5px] font-semibold tracking-[0.02em]">
+                    <span className="text-[9.5px] font-semibold tracking-[0.02em]">
                       <span className={active ? 'opacity-95' : 'opacity-80'}>{DIFF_LABELS[d]}</span>
                     </span>
-                    <span className="tnum relative z-10 mt-1 text-[12px] font-bold">{lvText}</span>
+                    <span className="tnum mt-1 text-[12px] font-bold">{lvText}</span>
                   </button>
                 )
               })}
@@ -346,16 +371,16 @@ export function PlannerPanel({
         </div>
       </div>
 
-      {/* Divider + Swap */}
-      <div className="relative my-5.5 flex items-center justify-center">
-        <div className="h-px w-full bg-[var(--border-subtle)]" />
+      {/* Soft Fading Divider + Swap */}
+      <div className="relative my-5 flex items-center justify-center">
+        <div className="h-px w-full bg-gradient-to-r from-transparent via-[var(--border-subtle)]/75 to-transparent" />
         <button
           type="button"
           disabled={startIsRandom}
           onClick={handleSwapClick}
           aria-label="交换起点和目标"
           title="交换起点和目标"
-          className="absolute inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] transition-[background-color,border-color,color,transform] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-90 disabled:opacity-40"
+          className="absolute inline-flex size-8 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ring-4 ring-[var(--bg-surface)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:scale-90 disabled:opacity-40"
         >
           <ArrowDownUp
             size={15}
@@ -373,7 +398,6 @@ export function PlannerPanel({
             <span>目标</span>
           </div>
           <SegmentedControl
-            layoutId="goal-chart-type"
             ariaLabel="目标谱型限制"
             size="xs"
             value={String(goal.b)}
@@ -409,42 +433,60 @@ export function PlannerPanel({
               )}
             </div>
           </div>
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-[color,transform] duration-150 group-hover:scale-105 group-hover:text-[var(--fg-primary)]">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-colors duration-150 group-hover:text-[var(--fg-primary)]">
             <Search size={15} />
           </span>
         </button>
 
-        {/* Goal Difficulty Spring Capsule Rail (不限 + 5 difficulties) */}
+        {/* Goal Difficulty GPU-Composited Capsule Rail (不限 + 5 difficulties) */}
         <div
+          ref={goalDiffRailRef}
           role="group"
           aria-label="目标难度限制"
-          className="mt-2.5 grid grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl bg-[var(--bg-subtle)] p-[3px]"
+          className="relative mt-2.5 grid grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl bg-[var(--bg-subtle)] p-[3px]"
         >
+          <span
+            aria-hidden="true"
+            style={
+              goalDiffRect
+                ? {
+                    top: 3,
+                    bottom: 3,
+                    left: 0,
+                    width: goalDiffRect.width,
+                    transform: `translate3d(${goalDiffRect.left}px, 0, 0)`,
+                  }
+                : { opacity: 0 }
+            }
+            className={cn(
+              'pointer-events-none absolute rounded-[9px] will-change-transform',
+              diffAnimate &&
+                'transition-[transform,width,background-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
+              goal.d === -1
+                ? 'bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]'
+                : DIFF_PILL_BG[goal.d],
+            )}
+          />
+
           <button
+            ref={(el) => {
+              goalDiffBtnRefs.current[0] = el
+            }}
             type="button"
             aria-pressed={goal.d === -1}
             onClick={() => onUpdateGoal({ ...goal, d: -1 })}
             className={cn(
-              'relative flex items-center justify-center rounded-[9px] py-1.5 text-[11.5px] font-semibold select-none transition-colors duration-150',
+              'relative z-10 flex items-center justify-center rounded-[9px] py-1.5 text-[11.5px] font-semibold select-none transition-colors duration-150',
               goal.d === -1
                 ? 'text-[var(--fg-primary)]'
                 : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]',
             )}
           >
-            {goal.d === -1 && (
-              <m.span
-                layoutId="goal-diff-capsule"
-                transition={SPRING}
-                style={{ borderRadius: 9 }}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-[9px] bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]"
-              />
-            )}
-            <span className="relative z-10">不限</span>
+            <span>不限</span>
           </button>
 
           {diffs.map((diffName, d) => {
-            const c = findChart(goal.i, d, goal.b, goal.b >= 0)
+            const c = findGoalChart(d)
             const active = goal.d === d
             const disabled = !c
             const lvText = c ? T[2][c.l] : '—'
@@ -452,13 +494,16 @@ export function PlannerPanel({
             return (
               <button
                 key={diffName}
+                ref={(el) => {
+                  goalDiffBtnRefs.current[d + 1] = el
+                }}
                 type="button"
                 disabled={disabled}
                 aria-label={`目标 ${diffName} ${c ? `Lv ${lvText}` : '无谱面'}`}
                 aria-pressed={active}
                 onClick={() => onUpdateGoal({ ...goal, d: active ? -1 : d })}
                 className={cn(
-                  'relative flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
+                  'relative z-10 flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
                   active
                     ? d === 4
                       ? 'text-[var(--diff-4-solid-fg)]'
@@ -466,19 +511,10 @@ export function PlannerPanel({
                     : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]',
                 )}
               >
-                {active && (
-                  <m.span
-                    layoutId="goal-diff-capsule"
-                    transition={SPRING}
-                    style={{ borderRadius: 9 }}
-                    aria-hidden="true"
-                    className={cn('absolute inset-0 rounded-[9px]', DIFF_PILL_BG[d])}
-                  />
-                )}
-                <span className="relative z-10 text-[9.5px] font-semibold tracking-[0.02em]">
+                <span className="text-[9.5px] font-semibold tracking-[0.02em]">
                   <span className={active ? 'opacity-95' : 'opacity-80'}>{DIFF_LABELS[d]}</span>
                 </span>
-                <span className="tnum relative z-10 mt-1 text-[12px] font-bold">{lvText}</span>
+                <span className="tnum mt-1 text-[12px] font-bold">{lvText}</span>
               </button>
             )
           })}
@@ -486,4 +522,4 @@ export function PlannerPanel({
       </div>
     </section>
   )
-}
+})
