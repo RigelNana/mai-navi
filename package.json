@@ -1,0 +1,52 @@
+{
+  "name": "mainavi-go",
+  "version": "1.0.0",
+  "description": "MaiNavi · 舞萌 DX 选曲路径导航与曲库顺序查询",
+  "scripts": {
+    "test": "node tests/graph.ts && node tests/cn.ts && node tests/search.ts",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "orders": "node scripts/export.ts",
+    "verify": "node scripts/check-source.ts",
+    "regenerate": "node scripts/regenerate.ts && node scripts/cn.ts",
+    "data": "node scripts/regenerate.ts --write && node scripts/cn.ts --write",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test:ui": "node tests/ui.ts",
+    "check": "npm run typecheck && npm run verify && npm run regenerate && npm test",
+    "orders:cn": "node scripts/export.ts --cn"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-virtual": "^3.15.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

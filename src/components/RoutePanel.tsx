@@ -1,0 +1,447 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Copy,
+  Flag,
+  Minus,
+  Navigation,
+  Plus,
+  Repeat2,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { oneOrder, tOf, type Point, type Route, type Rules } from '@/model'
+import { OP_LABELS, useCatalog, type RouteStepGroup } from '@/lib/catalog'
+import { cn } from '@/lib/utils'
+import { Button } from './ui/button'
+import { Jacket } from './ui/jacket'
+import { ChartBadge } from './ui/chart-badge'
+import { ModalDialog } from './ui/dialog'
+import { WalkthroughModal } from './WalkthroughModal'
+
+const OP_ICONS = [
+  ArrowLeft,
+  ArrowRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Minus,
+  Plus,
+  Repeat2,
+  SlidersHorizontal,
+]
+
+function MenuSequence({ keys }: { keys: string[] }) {
+  const grouped: { key: string; count: number }[] = []
+  for (const key of keys) {
+    const prev = grouped[grouped.length - 1]
+    if (prev && prev.key === key) prev.count++
+    else grouped.push({ key, count: 1 })
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--fg-secondary)]">
+      {grouped.map((item, idx) => (
+        <span key={idx} className="inline-flex items-center gap-1.5">
+          {idx > 0 && <ChevronRight size={12} className="text-[var(--fg-muted)] opacity-60" />}
+          <span className="font-medium">
+            {item.key}
+            {item.count > 1 && <span className="tnum ml-0.5 text-[var(--fg-muted)]">×{item.count}</span>}
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function StepRow({
+  step,
+  index,
+  cut,
+  onJumpToPoint,
+}: {
+  step: RouteStepGroup
+  index: number
+  cut: string
+  onJumpToPoint: (pt: Point) => void
+}) {
+  const { catalog, chart, title, songIdOf, tabName, modeLabel, describePoint } = useCatalog()
+  const [open, setOpen] = useState(false)
+
+  const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
+  const landingId = songIdOf(step.to)
+  const landingChart = chart(step.to)
+  const subtitle =
+    step.action === 7
+      ? `${modeLabel(step.to)}${step.to.e < 0 ? ' · RANDOM' : ''}`
+      : step.to.e < 0
+        ? `${tabName(step.to)} · RANDOM`
+        : title(landingId)
+
+  const trailPositions = useMemo(() => {
+    if (!open) return []
+    return step.trail.map((pt) => {
+      const tabIdx = tOf(catalog, pt)
+      const list = oneOrder(catalog, pt.f, pt.s, pt.r, cut)[tabIdx] ?? []
+      if (pt.e < 0) return list.length + 1
+      const pos = list.indexOf(pt.e)
+      return pos >= 0 ? pos + 1 : null
+    })
+  }, [open, step.trail, catalog, cut])
+
+  return (
+    <div
+      style={{ animationDelay: `${Math.min(index, 5) * 26}ms` }}
+      className="anim-step"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="group flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors duration-150 hover:bg-[var(--bg-subtle)]/55 sm:px-6"
+      >
+        <span className="tnum mt-2 w-4 shrink-0 text-xs font-medium text-[var(--fg-muted)]">
+          {index + 1}
+        </span>
+
+        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ring-1 ring-inset ring-[var(--border-subtle)]/80 transition-colors duration-150 group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--fg-primary)]">
+          <Icon size={16} strokeWidth={1.75} />
+        </span>
+
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
+              {OP_LABELS[step.action]}
+            </span>
+            {step.action !== 7 && step.cost > 1 && (
+              <span className="tnum text-xs font-semibold text-[var(--fg-secondary)]">
+                × {step.cost}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+            <span className="min-w-0 truncate">{subtitle}</span>
+            {step.action !== 7 && landingChart && <ChartBadge chart={landingChart} compact />}
+          </div>
+
+          {step.action === 7 && <MenuSequence keys={step.keys} />}
+        </div>
+
+        <div className="mt-1.5 flex shrink-0 items-center gap-2 text-[var(--fg-muted)]">
+          <span className="tnum text-xs font-medium">{step.cost} 键</span>
+          <ChevronDown
+            size={15}
+            className={cn(
+              'transition-transform duration-200',
+              open && 'rotate-180 text-[var(--fg-primary)]',
+            )}
+          />
+        </div>
+      </button>
+
+      <div className="accordion-content" data-open={open}>
+        <div className="accordion-inner">
+          <div className="bg-[var(--bg-subtle)]/35 pr-5 pb-3.5 pl-[54px] text-xs sm:pr-6 sm:pl-[86px]">
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 pt-2 text-[11px] text-[var(--fg-muted)]">
+              <span>
+                {modeLabel(step.from)} · {tabName(step.from)}
+              </span>
+              <ArrowRight size={11} />
+              <span className="text-[var(--fg-secondary)]">
+                {modeLabel(step.to)} · {tabName(step.to)}
+              </span>
+            </div>
+            <div className="space-y-1">
+              {step.trail.map((pt, idx) => {
+                const pos = trailPositions[idx]
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 rounded-lg px-2 py-1 -mx-2 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
+                  >
+                    <Jacket songId={songIdOf(pt)} size={24} className="rounded-md" />
+                    <span className="min-w-0 flex-1 truncate">{describePoint(pt)}</span>
+                    {pos != null && (
+                      <span className="tnum shrink-0 text-[11px] text-[var(--fg-muted)]">
+                        #{pos}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onJumpToPoint(pt)}
+                      className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-soft)]"
+                    >
+                      停在这
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function RoutePanel({
+  route,
+  routeStart,
+  routeRules,
+  isFetching,
+  isError,
+  onRetry,
+  onArrive,
+  onResetFilters,
+  onCopied,
+}: {
+  route: Route | null | undefined
+  routeStart: Point
+  routeRules: Rules
+  isFetching: boolean
+  isError: boolean
+  onRetry: () => void
+  onArrive: (point: Point) => void
+  onResetFilters: () => void
+  onCopied: () => void
+}) {
+  const { catalog, songs, chart, title, songIdOf, tabName, modeLabel, describePoint, groupRoute } =
+    useCatalog()
+  const [copied, setCopied] = useState(false)
+  const [walkOpen, setWalkOpen] = useState(false)
+  const [fallbackText, setFallbackText] = useState('')
+  const [showBusy, setShowBusy] = useState(false)
+
+  useEffect(() => {
+    if (!isFetching) {
+      setShowBusy(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShowBusy(true), 150)
+    return () => window.clearTimeout(timer)
+  }, [isFetching])
+
+  const groups = useMemo(
+    () => (route ? groupRoute(routeStart, route, routeRules) : []),
+    [route, routeStart, routeRules, groupRoute],
+  )
+  const landing = groups[groups.length - 1]?.to ?? routeStart
+  const landingId = songIdOf(landing)
+  const landingChart = chart(landing)
+  const routeSig = route
+    ? `${routeStart.f}-${routeStart.s}-${routeStart.r}-${routeStart.e}-${route.total}-${groups.length}-${landing.e}`
+    : 'empty'
+
+  async function handleCopy() {
+    if (!route) return
+    const lines = [
+      `MaiNavi · ${route.total} 次按键（${groups.length} 步）`,
+      `${catalog.visible ? '国服 CN1.60' : '日服/国际服'} · ${modeLabel(routeStart)}`,
+      `起点：${describePoint(routeStart)}`,
+      ...groups.map(
+        (g, idx) =>
+          `${idx + 1}. ${g.action === 7 ? g.keys.join(' → ') : `${OP_LABELS[g.action]}${g.cost > 1 ? ` × ${g.cost}` : ''}`} ⇒ ${describePoint(g.to)} (${tabName(g.to)})`,
+      ),
+    ].join('\n')
+
+    try {
+      await navigator.clipboard.writeText(lines)
+      setCopied(true)
+      onCopied()
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setFallbackText(lines)
+    }
+  }
+
+  return (
+    <section
+      aria-label="最短路线结果"
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+    >
+      {showBusy && (
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 z-10 h-[2px] overflow-hidden bg-[var(--bg-subtle)]"
+        >
+          <div className="anim-progress-bar h-full w-1/3 bg-[var(--accent)]" />
+        </div>
+      )}
+
+      {/* Clean Minimal Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6 sm:py-5">
+        <div>
+          <div className="text-xs font-medium text-[var(--fg-muted)]">最短路线</div>
+          <div
+            key={routeSig}
+            className="anim-metric mt-1 flex items-baseline gap-3"
+            aria-live="polite"
+          >
+            <span className="flex items-baseline gap-1">
+              <strong className="tnum text-[32px] leading-none font-bold tracking-[-0.03em] text-[var(--fg-primary)] sm:text-[36px]">
+                {route ? route.total : '—'}
+              </strong>
+              <span className="text-xs font-medium text-[var(--fg-secondary)]">次按键</span>
+            </span>
+            <span className="h-4 w-px bg-[var(--border-subtle)]" />
+            <span className="flex items-baseline gap-1">
+              <strong className="tnum text-xl leading-none font-semibold text-[var(--fg-primary)]">
+                {route ? groups.length : '—'}
+              </strong>
+              <span className="text-xs font-medium text-[var(--fg-secondary)]">步</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="md"
+            disabled={!route}
+            onClick={handleCopy}
+            aria-label="复制路线文本"
+          >
+            <span key={copied ? 'check' : 'copy'} className="anim-icon-pop inline-flex">
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+            </span>
+            <span>{copied ? '已复制' : '复制'}</span>
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            disabled={!route || groups.length === 0}
+            onClick={() => setWalkOpen(true)}
+          >
+            <Navigation size={15} />
+            <span>{route && groups.length === 0 ? '已到达' : '开始引导'}</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Body */}
+      {isError ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+          <p className="text-sm font-medium text-[var(--fg-primary)]">路线计算失败</p>
+          <p className="mt-1 text-xs text-[var(--fg-muted)]">请重试或刷新页面</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
+            <RotateCcw size={14} />
+            重试
+          </Button>
+        </div>
+      ) : route === null ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+          <p className="text-sm font-medium text-[var(--fg-primary)]">当前限制下无法到达目标</p>
+          <p className="mt-1 max-w-xs text-xs text-[var(--fg-muted)]">
+            请检查导航设置中是否关闭了切换分类、难度或谱型选项。
+          </p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={onResetFilters}>
+            恢复默认规则
+          </Button>
+        </div>
+      ) : route === undefined ? (
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3.5 px-6 py-4">
+              <div className="size-9 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--bg-subtle)]" />
+                <div className="h-3 w-44 animate-pulse rounded bg-[var(--bg-subtle)]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'flex flex-1 flex-col justify-between transition-opacity duration-150',
+            showBusy && 'opacity-65',
+          )}
+        >
+          {/* Flat full-bleed hairline step rows — ZERO nested cards */}
+          {groups.length > 0 ? (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {groups.map((step, idx) => (
+                <StepRow
+                  key={`${routeSig}-${idx}-${step.action}-${step.to.e}`}
+                  step={step}
+                  index={idx}
+                  cut={routeRules.cut}
+                  onJumpToPoint={onArrive}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center px-6 py-12 text-center">
+              <div>
+                <p className="text-sm font-medium text-[var(--fg-primary)]">当前已停在目标歌曲</p>
+                <p className="mt-1 text-xs text-[var(--fg-muted)]">无需按键，可直接开始游玩</p>
+              </div>
+            </div>
+          )}
+
+          {/* Clean Full-Bleed Bottom Arrival Strip */}
+          <div className="mt-auto flex items-center gap-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 px-5 py-4 sm:px-6">
+            <Jacket songId={landingId} size={46} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--fg-muted)]">
+                <Flag size={11} />
+                <span>{route.total > 0 ? '到达目标' : '当前位置'}</span>
+              </div>
+              <div className="mt-0.5 truncate text-[14.5px] font-semibold text-[var(--fg-primary)]">
+                {title(landingId)}
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+                {landingChart && <ChartBadge chart={landingChart} compact showRating />}
+                {landingId >= 0 && (
+                  <span className="hidden truncate sm:inline">{songs[landingId].artist || ''}</span>
+                )}
+              </div>
+            </div>
+            {route.total > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onArrive(landing)}
+                className="shrink-0"
+              >
+                <Check size={14} />
+                设为起点
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <WalkthroughModal
+        open={walkOpen && groups.length > 0}
+        groups={groups}
+        onClose={() => setWalkOpen(false)}
+        onArrive={(pt) => {
+          setWalkOpen(false)
+          onArrive(pt)
+        }}
+      />
+
+      <ModalDialog
+        open={Boolean(fallbackText)}
+        onClose={() => setFallbackText('')}
+        title="复制路线"
+        maxWidth="max-w-md"
+        bodyClassName="p-5"
+      >
+        <textarea
+          readOnly
+          autoFocus
+          onFocus={(e) => e.target.select()}
+          value={fallbackText}
+          className="h-52 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 font-mono text-xs text-[var(--fg-primary)] focus:outline-none"
+        />
+      </ModalDialog>
+    </section>
+  )
+}

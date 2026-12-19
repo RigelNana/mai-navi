@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>MaiNavi · 舞萌选曲导航</title>
+    <meta
+      name="description"
+      content="舞萌 DX 选曲最短路径导航，支持国服 CN1.60 与日服/国际服，按机台按键计算最少按键切歌路线。"
+    />
+    <meta property="og:title" content="MaiNavi · 舞萌选曲导航" />
+    <meta
+      property="og:description"
+      content="快速计算舞萌 DX 最短切歌按键路径，支持别名、曲师、罗马音、ID 与等级搜索。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#fafafa" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="MaiNavi" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      ;(function () {
+        try {
+          if (localStorage.getItem('mainavi.theme') === 'dark') {
+            document.documentElement.classList.add('dark')
+            var meta = document.querySelector('meta[name="theme-color"]')
+            if (meta) meta.setAttribute('content', '#09090b')
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

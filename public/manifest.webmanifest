@@ -1,0 +1,20 @@
+{
+  "name": "MaiNavi · 舞萌选曲导航",
+  "short_name": "MaiNavi",
+  "description": "舞萌 DX 选曲最短路径规划与曲库顺序查询工具",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fafafa",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
