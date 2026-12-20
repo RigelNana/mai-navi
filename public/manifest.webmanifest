@@ -1,5 +1,5 @@
 {
-  "name": "MaiNavi · 舞萌选曲导航",
+  "name": "MaiNavi - 舞萌 DX 选曲导航",
   "short_name": "MaiNavi",
   "description": "舞萌 DX 选曲最短路径规划与曲库顺序查询工具",
   "lang": "zh-CN",
@@ -15,6 +15,11 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }
