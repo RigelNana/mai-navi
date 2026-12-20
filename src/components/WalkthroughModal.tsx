@@ -63,10 +63,10 @@ export function WalkthroughModal({
     const buildDetail = (action: number, from: Point, to: Point): string | undefined => {
       if (action === 7) return `${modeLabel(from)} → ${modeLabel(to)}`
       if (action === 2 || action === 3) {
-        return `「${tabName(from)}」→「${tabName(to)}」${to.e < 0 ? '组尾 RANDOM' : '首曲'}`
+        return `${tabName(from)} → ${tabName(to)}`
       }
       if ((action === 0 || action === 1) && tabName(from) !== tabName(to)) {
-        return `跨至「${tabName(to)}」${to.e < 0 ? '组尾 RANDOM' : ''}`
+        return `${tabName(from)} → ${tabName(to)}`
       }
       return undefined
     }

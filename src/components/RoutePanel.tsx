@@ -1,20 +1,31 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
+  Activity,
+  ArrowDownAZ,
   ArrowLeft,
   ArrowRight,
+  BarChart3,
+  Calendar,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Copy,
   Flag,
+  History,
+  LayoutGrid,
+  ListMusic,
   Minus,
   Navigation,
   Plus,
   Repeat2,
   RotateCcw,
+  Shuffle,
+  Signal,
   SlidersHorizontal,
+  Type,
 } from 'lucide-react'
 import { diffs, oneOrder, tOf, types, type Point, type Route, type Rules } from '@/model'
 import { OP_LABELS, useCatalog, type RouteStepGroup } from '@/lib/catalog'
@@ -37,6 +48,111 @@ const OP_ICONS = [
   SlidersHorizontal,
 ]
 
+const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
+const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
+const FILTER_SHORT = ['流派', '曲名', '等级', '版本', '全部'] as const
+const SORT_SHORT = ['曲名序', '等级', '日期', 'BPM'] as const
+const DIFF_SHORT = ['BAS', 'ADV', 'EXP', 'MAS', 'Re:M'] as const
+
+const DIFF_CHIP = [
+  'bg-[var(--diff-0-bg)] text-[var(--diff-0-fg)]',
+  'bg-[var(--diff-1-bg)] text-[var(--diff-1-fg)]',
+  'bg-[var(--diff-2-bg)] text-[var(--diff-2-fg)]',
+  'bg-[var(--diff-3-bg)] text-[var(--diff-3-fg)]',
+  'bg-[var(--diff-4-bg)] text-[var(--diff-4-fg)] ring-1 ring-inset ring-[var(--diff-4-border)]',
+] as const
+
+function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize?: boolean }) {
+  const FIcon = FILTER_ICONS[f] ?? LayoutGrid
+  const SIcon = SORT_ICONS[s] ?? ArrowDownAZ
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] leading-none',
+        emphasize
+          ? 'bg-[var(--bg-subtle)] font-semibold text-[var(--fg-primary)]'
+          : 'text-[var(--fg-muted)]',
+      )}
+    >
+      <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
+      <span>{FILTER_SHORT[f]}</span>
+      <span className="opacity-35">·</span>
+      <SIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
+      <span>{SORT_SHORT[s]}</span>
+    </span>
+  )
+}
+
+function RandomChip({ tab }: { tab?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--accent-fg)]">
+      <Shuffle size={10.5} strokeWidth={2} className="shrink-0" />
+      {tab ? <span>{tab} · RANDOM</span> : <span>RANDOM</span>}
+    </span>
+  )
+}
+
+function MenuKeyChip({ label, count }: { label: string; count: number }) {
+  let content = <span>{label}</span>
+  if (label === '打开菜单') {
+    content = (
+      <>
+        <SlidersHorizontal size={10.5} strokeWidth={2} className="opacity-70" />
+        <span>菜单</span>
+      </>
+    )
+  } else if (label === '分类左') {
+    content = (
+      <>
+        <ChevronLeft size={11} strokeWidth={2.2} />
+        <span>分类</span>
+      </>
+    )
+  } else if (label === '分类右') {
+    content = (
+      <>
+        <span>分类</span>
+        <ChevronRight size={11} strokeWidth={2.2} />
+      </>
+    )
+  } else if (label === '切到排序栏') {
+    content = (
+      <>
+        <ArrowRight size={10.5} strokeWidth={2.2} />
+        <span>排序栏</span>
+      </>
+    )
+  } else if (label === '排序左') {
+    content = (
+      <>
+        <ChevronLeft size={11} strokeWidth={2.2} />
+        <span>排序</span>
+      </>
+    )
+  } else if (label === '排序右') {
+    content = (
+      <>
+        <span>排序</span>
+        <ChevronRight size={11} strokeWidth={2.2} />
+      </>
+    )
+  } else if (label === '确认') {
+    content = (
+      <>
+        <Check size={10.5} strokeWidth={2.4} />
+        <span>确认</span>
+      </>
+    )
+  }
+
+  return (
+    <span className="inline-flex items-center gap-0.5 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
+      {content}
+      {count > 1 && <span className="tnum ml-0.5 text-[var(--fg-muted)]">×{count}</span>}
+    </span>
+  )
+}
+
 function MenuSequence({ keys }: { keys: string[] }) {
   const grouped: { key: string; count: number }[] = []
   for (const key of keys) {
@@ -45,14 +161,11 @@ function MenuSequence({ keys }: { keys: string[] }) {
     else grouped.push({ key, count: 1 })
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--fg-secondary)]">
+    <div className="mt-2 flex flex-wrap items-center gap-1">
       {grouped.map((item, idx) => (
-        <span key={idx} className="inline-flex items-center gap-1.5">
-          {idx > 0 && <ChevronRight size={12} className="text-[var(--fg-muted)] opacity-60" />}
-          <span className="font-medium">
-            {item.key}
-            {item.count > 1 && <span className="tnum ml-0.5 text-[var(--fg-muted)]">×{item.count}</span>}
-          </span>
+        <span key={idx} className="inline-flex items-center gap-1">
+          {idx > 0 && <ChevronRight size={11} className="text-[var(--fg-muted)] opacity-45" />}
+          <MenuKeyChip label={item.key} count={item.count} />
         </span>
       ))}
     </div>
@@ -68,7 +181,7 @@ function StepTrail({
   cut: string
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { catalog, songIdOf, tabName, modeLabel, describePoint } = useCatalog()
+  const { catalog, songIdOf, tabName, describePoint } = useCatalog()
 
   const trailPositions = useMemo(() => {
     const orderCache = new Map<string, number[][]>()
@@ -90,13 +203,11 @@ function StepTrail({
   return (
     <div className="pr-3 pb-2.5 pl-[56px] text-xs">
       <div className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--fg-muted)]">
-        <span>
-          {modeLabel(step.from)} · {tabName(step.from)}
-        </span>
-        <ArrowRight size={11} />
-        <span className="text-[var(--fg-secondary)]">
-          {modeLabel(step.to)} · {tabName(step.to)}
-        </span>
+        <ModeChip f={step.from.f} s={step.from.s} />
+        <span>{tabName(step.from)}</span>
+        <ArrowRight size={11} className="opacity-50" />
+        <ModeChip f={step.to.f} s={step.to.s} emphasize />
+        <span className="font-medium text-[var(--fg-secondary)]">{tabName(step.to)}</span>
       </div>
       <div className="space-y-0.5">
         {step.trail.map((pt, idx) => {
@@ -137,7 +248,7 @@ function StepRow({
   cut: string
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { chart, title, songIdOf, tabName, modeLabel } = useCatalog()
+  const { chart, title, songIdOf, tabName } = useCatalog()
   const [open, setOpen] = useState(false)
 
   const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
@@ -148,20 +259,15 @@ function StepRow({
   const toTab = tabName(step.to)
   const tabChanged = fromTab !== toTab
 
-  const renderSubtitle = () => {
+  const renderDetail = () => {
     // 切换分类/排序
     if (step.action === 7) {
       return (
         <>
-          <span className="inline-flex items-center gap-1">
-            <span>{modeLabel(step.from)}</span>
-            <ArrowRight size={11} className="shrink-0 opacity-65" />
-            <span className="font-medium text-[var(--fg-secondary)]">{modeLabel(step.to)}</span>
-          </span>
-          <span className="opacity-45">·</span>
-          <span className="min-w-0 truncate">
-            {step.to.e < 0 ? `落在「${toTab}」组尾 RANDOM` : `落在「${toTab}」`}
-          </span>
+          <ModeChip f={step.from.f} s={step.from.s} />
+          <ArrowRight size={11} className="shrink-0 opacity-50" />
+          <ModeChip f={step.to.f} s={step.to.s} emphasize />
+          {step.to.e < 0 && <RandomChip tab={toTab} />}
         </>
       )
     }
@@ -170,16 +276,22 @@ function StepRow({
     if (step.action === 2 || step.action === 3) {
       return (
         <>
-          <span className="inline-flex items-center gap-1">
-            <span>{fromTab}</span>
-            <ArrowRight size={11} className="shrink-0 opacity-65" />
-            <span className="font-medium text-[var(--fg-secondary)]">{toTab}</span>
+          <span className="text-[var(--fg-muted)]">{fromTab}</span>
+          <ArrowRight size={11} className="shrink-0 opacity-50" />
+          <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--fg-primary)]">
+            {toTab}
           </span>
-          <span className="opacity-45">·</span>
-          <span className="min-w-0 truncate">
-            {step.to.e < 0 ? '组尾 RANDOM' : `首曲 ${title(landingId)}`}
-          </span>
-          {landingChart && <ChartBadge chart={landingChart} compact />}
+          {step.to.e < 0 ? (
+            <RandomChip />
+          ) : (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <Jacket songId={landingId} size={18} className="rounded-[4px]" />
+              <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
+                {title(landingId)}
+              </span>
+              {landingChart && <ChartBadge chart={landingChart} compact />}
+            </span>
+          )}
         </>
       )
     }
@@ -188,18 +300,19 @@ function StepRow({
     if (step.action === 4 || step.action === 5) {
       return (
         <>
-          {fromChart && landingChart && (
-            <span className="inline-flex items-center gap-1">
-              <span>{diffs[fromChart.d]}</span>
-              <ArrowRight size={11} className="shrink-0 opacity-65" />
-              <span className="font-medium text-[var(--fg-secondary)]">
-                {diffs[landingChart.d]}
-              </span>
+          {fromChart && (
+            <span
+              className={cn(
+                'inline-flex items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-none font-bold',
+                DIFF_CHIP[fromChart.d] ?? DIFF_CHIP[3],
+              )}
+            >
+              {DIFF_SHORT[fromChart.d] ?? diffs[fromChart.d]}
             </span>
           )}
-          <span className="opacity-45">·</span>
-          <span className="min-w-0 truncate">{title(landingId)}</span>
+          <ArrowRight size={11} className="shrink-0 opacity-50" />
           {landingChart && <ChartBadge chart={landingChart} compact />}
+          <span className="min-w-0 truncate">{title(landingId)}</span>
         </>
       )
     }
@@ -208,37 +321,41 @@ function StepRow({
     if (step.action === 6) {
       return (
         <>
-          {fromChart && landingChart && (
-            <span className="inline-flex items-center gap-1">
-              <span>{types[fromChart.b]}</span>
-              <ArrowRight size={11} className="shrink-0 opacity-65" />
-              <span className="font-medium text-[var(--fg-secondary)]">
-                {types[landingChart.b]}
-              </span>
+          {fromChart && (
+            <span
+              className={cn(
+                'inline-flex items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-none font-bold',
+                fromChart.b === 1
+                  ? 'bg-[var(--type-dx-bg)] text-[var(--type-dx-fg)]'
+                  : 'bg-[var(--type-std-bg)] text-[var(--type-std-fg)]',
+              )}
+            >
+              {types[fromChart.b]}
             </span>
           )}
-          <span className="opacity-45">·</span>
-          <span className="min-w-0 truncate">{title(landingId)}</span>
+          <ArrowRight size={11} className="shrink-0 opacity-50" />
           {landingChart && <ChartBadge chart={landingChart} compact />}
+          <span className="min-w-0 truncate">{title(landingId)}</span>
         </>
       )
     }
 
     // 向左翻曲 / 向右翻曲
+    if (step.to.e < 0) {
+      return <RandomChip tab={toTab} />
+    }
     return (
       <>
-        {step.to.e < 0 ? (
-          <span className="min-w-0 truncate">
-            {tabChanged ? `跨至「${toTab}」组尾 RANDOM` : `停在「${toTab}」组尾 RANDOM`}
+        {tabChanged && (
+          <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
+            {toTab}
           </span>
-        ) : (
-          <>
-            <span className="min-w-0 truncate">
-              {tabChanged ? `跨至「${toTab}」· ${title(landingId)}` : `停在 ${title(landingId)}`}
-            </span>
-            {landingChart && <ChartBadge chart={landingChart} compact />}
-          </>
         )}
+        <Jacket songId={landingId} size={18} className="rounded-[4px]" />
+        <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
+          {title(landingId)}
+        </span>
+        {landingChart && <ChartBadge chart={landingChart} compact />}
       </>
     )
   }
@@ -249,7 +366,7 @@ function StepRow({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-150 hover:bg-[var(--bg-subtle)]/75"
+        className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-[var(--bg-subtle)]/65"
       >
         <span className="tnum mt-2 w-4 shrink-0 text-xs font-medium text-[var(--fg-muted)]">
           {index + 1}
@@ -260,19 +377,19 @@ function StepRow({
         </span>
 
         <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
               {OP_LABELS[step.action]}
             </span>
             {step.action !== 7 && step.cost > 1 && (
-              <span className="tnum text-xs font-semibold text-[var(--fg-secondary)]">
-                × {step.cost}
+              <span className="tnum rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--fg-secondary)]">
+                ×{step.cost}
               </span>
             )}
           </div>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-            {renderSubtitle()}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+            {renderDetail()}
           </div>
 
           {step.action === 7 && <MenuSequence keys={step.keys} />}
@@ -499,8 +616,8 @@ export const RoutePanel = memo(function RoutePanel({
             </div>
           )}
 
-          {/* Pinned Borderless Tonal Arrival Strip */}
-          <div className="mt-auto flex shrink-0 items-center gap-3.5 bg-[var(--bg-subtle)]/60 px-5 py-4 sm:px-6">
+          {/* Pinned Arrival Card — matches PlannerPanel's rounded-xl bg-subtle/55 song cards */}
+          <div className="mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-xl bg-[var(--bg-subtle)]/55 p-3">
             <Jacket songId={landingId} size={46} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--fg-muted)]">
