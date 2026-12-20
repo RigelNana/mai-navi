@@ -369,7 +369,7 @@ function Workspace({
             mobileView === 'planner' ? 'py-3 sm:py-5' : 'py-3 sm:py-4',
           )}
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-6 lg:grid lg:max-h-full lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 lg:grid lg:max-h-full lg:flex-none lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
             <div
               className={cn(
                 mobileView === 'route'
