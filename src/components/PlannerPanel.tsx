@@ -29,12 +29,12 @@ const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
 const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
 
 const DIFF_PILL_BG = [
-  'bg-[var(--diff-0-solid)] shadow-2xs',
-  'bg-[var(--diff-1-solid)] shadow-2xs',
-  'bg-[var(--diff-2-solid)] shadow-2xs',
-  'bg-[var(--diff-3-solid)] shadow-2xs',
-  // Re:MASTER: unmistakable maimai purple-on-white (紫白)
-  'bg-[var(--diff-4-solid)] ring-[1.5px] ring-inset ring-[var(--diff-4-border)] shadow-[0_1px_6px_rgb(168_85_247/0.22)]',
+  'diff-grad-0 shadow-2xs',
+  'diff-grad-1 shadow-2xs',
+  'diff-grad-2 shadow-2xs',
+  'diff-grad-3 shadow-2xs',
+  // Re:MASTER: unmistakable maimai pearlescent purple-on-white (紫白)
+  'diff-grad-4 ring-[1.5px] ring-inset ring-[var(--diff-4-border)] shadow-[0_1px_6px_rgb(168_85_247/0.2)]',
 ] as const
 
 const FILTER_OPTIONS: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => {
@@ -371,8 +371,8 @@ export const PlannerPanel = memo(function PlannerPanel({
         </div>
       </div>
 
-      {/* Balanced Fading Divider + Swap */}
-      <div className="my-4 flex items-center gap-3">
+      {/* Optically compensated divider + swap (extra top margin offsets Goal header whitespace below) */}
+      <div className="mt-5 mb-2.5 flex items-center gap-3">
         <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--border-subtle)]/80" />
         <button
           type="button"
