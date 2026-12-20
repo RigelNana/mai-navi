@@ -189,6 +189,7 @@ function Workspace({
   }, [])
   const [recent, setRecent] = usePersistedState<number[]>('recent', [])
   const [onlineJackets, setOnlineJackets] = usePersistedState<boolean>('jackets', true)
+  const [routeFull, setRouteFull] = usePersistedState<boolean>('routeFull', false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
 
   const openPicker = useCallback((mode: 'start' | 'goal') => {
@@ -402,6 +403,7 @@ function Workspace({
                 route={routeQuery.data?.route}
                 routeStart={routeQuery.data?.start ?? start}
                 routeRules={routeQuery.data?.rules ?? rules}
+                showFull={routeFull}
                 isFetching={routeQuery.isFetching}
                 isError={routeQuery.isError}
                 onRetry={() => routeQuery.refetch()}
@@ -492,6 +494,7 @@ function Workspace({
           open={settingsOpen}
           rules={rules}
           onlineJackets={onlineJackets}
+          routeFull={routeFull}
           aliasState={aliasState}
           isRefreshingAliases={isRefreshingAliases}
           onRefreshAliases={async () => {
@@ -500,9 +503,11 @@ function Workspace({
           }}
           onChangeRules={applyRules}
           onToggleOnlineJackets={setOnlineJackets}
+          onToggleRouteFull={setRouteFull}
           onResetDefaults={() => {
             applyRules({ ...DEFAULT_RULES, cut: rules.cut })
             setOnlineJackets(true)
+            setRouteFull(false)
             pushToast('已恢复默认设置')
           }}
           onClose={() => setSettingsOpen(false)}

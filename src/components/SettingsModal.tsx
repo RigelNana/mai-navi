@@ -37,22 +37,26 @@ export function SettingsModal({
   open,
   rules,
   onlineJackets,
+  routeFull,
   aliasState,
   isRefreshingAliases,
   onRefreshAliases,
   onChangeRules,
   onToggleOnlineJackets,
+  onToggleRouteFull,
   onResetDefaults,
   onClose,
 }: {
   open: boolean
   rules: Rules
   onlineJackets: boolean
+  routeFull: boolean
   aliasState?: AliasState
   isRefreshingAliases: boolean
   onRefreshAliases: () => void
   onChangeRules: (next: Rules) => void
   onToggleOnlineJackets: (next: boolean) => void
+  onToggleRouteFull: (next: boolean) => void
   onResetDefaults: () => void
   onClose: () => void
 }) {
@@ -163,6 +167,13 @@ export function SettingsModal({
             onChange={(hideLocked) => patch({ hideLocked })}
           />
         )}
+
+        <SettingRow
+          label="路线完整显示"
+          desc="展示完整难度全称、定数与前后曲目信息，谱型与难度分行排布"
+          checked={routeFull}
+          onChange={onToggleRouteFull}
+        />
 
         <SettingRow
           label="加载在线曲绘"

@@ -46,9 +46,32 @@ export function SongItem({
     )
   }
 
+  if (full) {
+    return (
+      <div className={cn('flex min-w-0 flex-col items-start gap-1', className)}>
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+          <Jacket
+            songId={songId}
+            size={jacketSize}
+            className={jacketSize >= 22 ? 'rounded-md' : 'rounded-[4px]'}
+          />
+          <span
+            className={cn(
+              'min-w-0 truncate font-medium text-[var(--fg-secondary)]',
+              titleClassName,
+            )}
+          >
+            {title(songId)}
+          </span>
+        </span>
+        {chart && <ChartBadge chart={chart} showRating hideType={hideType} />}
+      </div>
+    )
+  }
+
   return (
-    <div className={cn('flex min-w-0 flex-col items-start gap-1', className)}>
-      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+    <span className={cn('inline-flex min-w-0 flex-wrap items-center gap-1.5', className)}>
+      <span className="inline-flex min-w-0 items-center gap-1.5">
         <Jacket
           songId={songId}
           size={jacketSize}
@@ -63,9 +86,7 @@ export function SongItem({
           {title(songId)}
         </span>
       </span>
-      {chart && (
-        <ChartBadge chart={chart} compact={!full} showRating={full} hideType={hideType} />
-      )}
-    </div>
+      {chart && <ChartBadge chart={chart} compact hideType={hideType} />}
+    </span>
   )
 }

@@ -8,7 +8,6 @@ import {
   ChevronsRight,
   Copy,
   Flag,
-  ListChecks,
   LocateFixed,
   Minus,
   Navigation,
@@ -356,6 +355,7 @@ export const RoutePanel = memo(function RoutePanel({
   route,
   routeStart,
   routeRules,
+  showFull = false,
   isFetching,
   isError,
   onRetry,
@@ -367,6 +367,7 @@ export const RoutePanel = memo(function RoutePanel({
   route: Route | null | undefined
   routeStart: Point
   routeRules: Rules
+  showFull?: boolean
   isFetching: boolean
   isError: boolean
   onRetry: () => void
@@ -380,23 +381,6 @@ export const RoutePanel = memo(function RoutePanel({
   const [walkOpen, setWalkOpen] = useState(false)
   const [fallbackText, setFallbackText] = useState('')
   const [showBusy, setShowBusy] = useState(false)
-  const [showFull, setShowFull] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('mainavi.routeFull') === '1'
-    } catch {
-      return false
-    }
-  })
-
-  const toggleShowFull = () => {
-    setShowFull((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem('mainavi.routeFull', next ? '1' : '0')
-      } catch {}
-      return next
-    })
-  }
 
   useEffect(() => {
     if (!isFetching) {
@@ -480,22 +464,6 @@ export const RoutePanel = memo(function RoutePanel({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleShowFull}
-            aria-pressed={showFull}
-            title={showFull ? '当前显示完整难度与定数，点击切回精简' : '显示完整难度名称与定数'}
-            className={cn(
-              'inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors',
-              showFull
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-fg)]'
-                : 'bg-[var(--bg-subtle)] text-[var(--fg-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)]',
-            )}
-          >
-            <ListChecks size={13.5} strokeWidth={2} />
-            <span>完整</span>
-          </button>
-
           <Button
             variant="secondary"
             size="sm"

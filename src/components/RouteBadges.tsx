@@ -181,22 +181,24 @@ export function SongLine({
 
   if (transition === 'diff') {
     return (
-      <div className="flex min-w-0 flex-col items-start gap-1">
-        <SongItem songId={songId} jacketSize={jacketSize} titleClassName={titleClassName} />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {fromChart && <ChartBadge chart={fromChart} compact />}
-          <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {chart && <ChartBadge chart={chart} compact hideType={Boolean(fromChart)} />}
-        </div>
-      </div>
+      <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
+        <SongItem
+          songId={songId}
+          chart={fromChart}
+          jacketSize={jacketSize}
+          titleClassName={titleClassName}
+        />
+        <ArrowRight size={11} className="shrink-0 opacity-50" />
+        {chart && <ChartBadge chart={chart} compact hideType={Boolean(fromChart)} />}
+      </span>
     )
   }
 
   if (transition === 'type') {
     return (
-      <div className="flex min-w-0 flex-col items-start gap-1">
+      <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
         <SongItem songId={songId} jacketSize={jacketSize} titleClassName={titleClassName} />
-        <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex shrink-0 items-center gap-1">
           {fromChart && (
             <span
               className={cn(
@@ -211,8 +213,8 @@ export function SongLine({
           )}
           <ArrowRight size={11} className="shrink-0 opacity-50" />
           {chart && <ChartBadge chart={chart} compact />}
-        </div>
-      </div>
+        </span>
+      </span>
     )
   }
 
