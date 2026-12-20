@@ -5,6 +5,11 @@ import { cn } from '@/lib/utils'
 
 export const JacketOnlineContext = createContext(true)
 
+// Session-level memory cache so reopening dropdowns/modals paints already-loaded
+// jackets on the first frame with zero reload, zero placeholder flash, and no retry of dead URLs.
+const resolvedUrlCache = new Map<number, string>()
+const loadedUrlSet = new Set<string>()
+
 export function Jacket({
   songId,
   size = 44,
@@ -17,12 +22,14 @@ export function Jacket({
   const { jacketUrls } = useCatalog()
   const online = useContext(JacketOnlineContext)
   const [attempt, setAttempt] = useState<{ id: number; idx: number }>({ id: songId, idx: 0 })
-  const [loadedId, setLoadedId] = useState(-1)
+  const [loadedSrc, setLoadedSrc] = useState<string>('')
 
+  const cachedSrc = online && songId >= 0 ? resolvedUrlCache.get(songId) : undefined
   const urlIdx = attempt.id === songId ? attempt.idx : 0
   const urls = online && songId >= 0 ? jacketUrls(songId) : []
-  const src = urls[urlIdx] ?? ''
-  const isLoaded = loadedId === songId && Boolean(src)
+  const src = cachedSrc ?? urls[urlIdx] ?? ''
+  const alreadyLoaded = Boolean(src) && loadedUrlSet.has(src)
+  const isLoaded = alreadyLoaded || (Boolean(src) && loadedSrc === src)
 
   if (songId < 0) {
     return (
@@ -49,16 +56,24 @@ export function Jacket({
       {!isLoaded && <Disc3 size={Math.round(size * 0.44)} strokeWidth={1.75} className="opacity-50" />}
       {src && (
         <img
-          key={`${songId}-${urlIdx}`}
+          key={`${songId}-${src}`}
           src={src}
           alt=""
-          loading="lazy"
+          loading={alreadyLoaded ? 'eager' : 'lazy'}
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoadedId(songId)}
-          onError={() => setAttempt({ id: songId, idx: urlIdx + 1 })}
+          onLoad={() => {
+            resolvedUrlCache.set(songId, src)
+            loadedUrlSet.add(src)
+            setLoadedSrc(src)
+          }}
+          onError={() => {
+            if (cachedSrc === src) resolvedUrlCache.delete(songId)
+            setAttempt({ id: songId, idx: urlIdx + 1 })
+          }}
           className={cn(
-            'absolute inset-0 size-full object-cover transition-opacity duration-200',
+            'absolute inset-0 size-full object-cover',
+            !alreadyLoaded && 'transition-opacity duration-200',
             isLoaded ? 'opacity-100' : 'opacity-0',
           )}
         />

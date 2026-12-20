@@ -356,14 +356,18 @@ function Workspace({
 
         <main
           className={cn(
-            'mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col px-3.5 sm:px-6 lg:overflow-hidden lg:py-7',
-            mobileView === 'planner'
-              ? 'overflow-y-auto py-3.5 sm:py-6'
-              : 'overflow-hidden py-3 sm:py-4',
+            'mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden px-3.5 sm:px-6 lg:py-7',
+            mobileView === 'planner' ? 'py-3 sm:py-5' : 'py-3 sm:py-4',
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-6 lg:grid lg:max-h-full lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
-            <div className={cn(mobileView === 'route' ? 'hidden lg:block' : 'anim-fade block')}>
+            <div
+              className={cn(
+                mobileView === 'route'
+                  ? 'hidden lg:block'
+                  : 'anim-fade min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-visible',
+              )}
+            >
               <PlannerPanel
                 start={start}
                 goal={goal}
@@ -404,33 +408,37 @@ function Workspace({
           </div>
         </main>
 
-        {/* Mobile bottom 2-tab bar with GPU-composited sliding capsule */}
+        {/* Mobile bottom 2-tab bar with sliding icon indicator */}
         <nav
           aria-label="页面切换"
-          className="shrink-0 border-t border-[var(--border-subtle)]/55 bg-[var(--bg-surface)] px-3.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+          className="shrink-0 border-t border-[var(--border-subtle)]/55 bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          <div className="relative mx-auto grid h-11 max-w-[420px] grid-cols-2 rounded-xl bg-[var(--bg-subtle)] p-[3px]">
-            <span
+          <div className="relative mx-auto grid h-14 max-w-[540px] grid-cols-2">
+            <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-[9px] bg-[var(--bg-surface)] shadow-[var(--shadow-pill)] transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform dark:bg-[var(--bg-active)]"
+              className="pointer-events-none absolute top-[6px] left-0 flex w-1/2 justify-center transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
                 transform: `translate3d(${mobileView === 'route' ? '100%' : '0%'}, 0, 0)`,
               }}
-            />
+            >
+              <span className="h-7 w-16 rounded-full bg-[var(--bg-subtle)]" />
+            </div>
 
             <button
               type="button"
               onClick={() => setMobileView('planner')}
               aria-current={mobileView === 'planner' ? 'page' : undefined}
               className={cn(
-                'relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[9px] text-[13px] transition-colors duration-150',
+                'relative z-10 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
                 mobileView === 'planner'
-                  ? 'font-semibold text-[var(--fg-primary)]'
-                  : 'font-medium text-[var(--fg-muted)] hover:text-[var(--fg-secondary)]',
+                  ? 'text-[var(--fg-primary)]'
+                  : 'text-[var(--fg-muted)] hover:text-[var(--fg-secondary)]',
               )}
             >
-              <Disc3 size={15} strokeWidth={mobileView === 'planner' ? 2.1 : 1.8} />
-              <span>选曲</span>
+              <span className="inline-flex h-7 items-center justify-center">
+                <Disc3 size={16} strokeWidth={mobileView === 'planner' ? 2.1 : 1.8} />
+              </span>
+              <span className={cn(mobileView === 'planner' && 'font-semibold')}>选曲</span>
             </button>
 
             <button
@@ -438,26 +446,21 @@ function Workspace({
               onClick={() => setMobileView('route')}
               aria-current={mobileView === 'route' ? 'page' : undefined}
               className={cn(
-                'relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[9px] text-[13px] transition-colors duration-150',
+                'relative z-10 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
                 mobileView === 'route'
-                  ? 'font-semibold text-[var(--fg-primary)]'
-                  : 'font-medium text-[var(--fg-muted)] hover:text-[var(--fg-secondary)]',
+                  ? 'text-[var(--fg-primary)]'
+                  : 'text-[var(--fg-muted)] hover:text-[var(--fg-secondary)]',
               )}
             >
-              <RouteIcon size={15} strokeWidth={mobileView === 'route' ? 2.1 : 1.8} />
-              <span>路线</span>
-              {routeData && routeData.total > 0 && (
-                <span
-                  className={cn(
-                    'tnum rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-none font-semibold transition-colors',
-                    mobileView === 'route'
-                      ? 'bg-[var(--bg-subtle)] text-[var(--fg-primary)] dark:bg-[var(--bg-surface)]'
-                      : 'bg-[var(--bg-surface)]/80 text-[var(--fg-secondary)] dark:bg-[var(--bg-active)]/70',
-                  )}
-                >
-                  {routeData.total}键
-                </span>
-              )}
+              <span className="inline-flex h-7 items-center justify-center gap-1">
+                <RouteIcon size={16} strokeWidth={mobileView === 'route' ? 2.1 : 1.8} />
+                {routeData && routeData.total > 0 && (
+                  <span className="tnum text-[11px] leading-none font-semibold">
+                    {routeData.total}键
+                  </span>
+                )}
+              </span>
+              <span className={cn(mobileView === 'route' && 'font-semibold')}>路线</span>
             </button>
           </div>
         </nav>

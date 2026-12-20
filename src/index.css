@@ -166,9 +166,16 @@
     text-rendering: optimizeLegibility;
   }
 
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   body {
     margin: 0;
-    min-height: 100dvh;
     background-color: var(--bg-canvas);
     color: var(--fg-primary);
     font-size: 14px;
