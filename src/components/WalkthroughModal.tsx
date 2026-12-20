@@ -37,6 +37,7 @@ type GuideMode = 'grouped' | 'key'
 type GuideItem = {
   action: number
   headline: string
+  detail?: string
   keys?: string[]
   point: Point
   inMenu: boolean
@@ -59,6 +60,17 @@ export function WalkthroughModal({
   const [dir, setDir] = useState<'next' | 'prev'>('next')
 
   const items: GuideItem[] = useMemo(() => {
+    const buildDetail = (action: number, from: Point, to: Point): string | undefined => {
+      if (action === 7) return `${modeLabel(from)} → ${modeLabel(to)}`
+      if (action === 2 || action === 3) {
+        return `「${tabName(from)}」→「${tabName(to)}」${to.e < 0 ? '组尾 RANDOM' : '首曲'}`
+      }
+      if ((action === 0 || action === 1) && tabName(from) !== tabName(to)) {
+        return `跨至「${tabName(to)}」${to.e < 0 ? '组尾 RANDOM' : ''}`
+      }
+      return undefined
+    }
+
     if (mode === 'grouped') {
       return groups.map((g) => ({
         action: g.action,
@@ -68,20 +80,26 @@ export function WalkthroughModal({
             : g.cost > 1
               ? `${OP_LABELS[g.action]} × ${g.cost}`
               : OP_LABELS[g.action],
+        detail: buildDetail(g.action, g.from, g.to),
         keys: g.action === 7 ? g.keys : undefined,
         point: g.to,
         inMenu: false,
       }))
     }
     return groups.flatMap((g) =>
-      g.keys.map((key, idx) => ({
-        action: g.action,
-        headline: key,
-        point: g.action === 7 ? (idx === g.keys.length - 1 ? g.to : g.from) : g.trail[idx],
-        inMenu: g.action === 7 && idx < g.keys.length - 1,
-      })),
+      g.keys.map((key, idx) => {
+        const pt = g.action === 7 ? (idx === g.keys.length - 1 ? g.to : g.from) : g.trail[idx]
+        const prevPt = idx === 0 ? g.from : g.action === 7 ? g.from : g.trail[idx - 1]
+        return {
+          action: g.action,
+          headline: key,
+          detail: g.action === 7 ? `${modeLabel(g.from)} → ${modeLabel(g.to)}` : buildDetail(g.action, prevPt, pt),
+          point: pt,
+          inMenu: g.action === 7 && idx < g.keys.length - 1,
+        }
+      }),
     )
-  }, [groups, mode])
+  }, [groups, mode, modeLabel, tabName])
 
   const safeIdx = Math.min(index, Math.max(0, items.length - 1))
   const current = items[safeIdx]
@@ -208,6 +226,12 @@ export function WalkthroughModal({
             <h3 className="tnum mt-4 text-2xl font-bold tracking-[-0.02em] text-[var(--fg-primary)]">
               {current.headline}
             </h3>
+
+            {current.detail && (
+              <p className="mt-1.5 text-xs font-medium text-[var(--fg-secondary)]">
+                {current.detail}
+              </p>
+            )}
 
             {current.keys && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-[var(--fg-secondary)]">

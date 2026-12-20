@@ -16,7 +16,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react'
-import { oneOrder, tOf, type Point, type Route, type Rules } from '@/model'
+import { diffs, oneOrder, tOf, types, type Point, type Route, type Rules } from '@/model'
 import { OP_LABELS, useCatalog, type RouteStepGroup } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
@@ -141,14 +141,107 @@ function StepRow({
   const [open, setOpen] = useState(false)
 
   const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
+  const fromChart = chart(step.from)
   const landingId = songIdOf(step.to)
   const landingChart = chart(step.to)
-  const subtitle =
-    step.action === 7
-      ? `${modeLabel(step.to)}${step.to.e < 0 ? ' · RANDOM' : ''}`
-      : step.to.e < 0
-        ? `${tabName(step.to)} · RANDOM`
-        : title(landingId)
+  const fromTab = tabName(step.from)
+  const toTab = tabName(step.to)
+  const tabChanged = fromTab !== toTab
+
+  const renderSubtitle = () => {
+    // 切换分类/排序
+    if (step.action === 7) {
+      return (
+        <>
+          <span className="inline-flex items-center gap-1">
+            <span>{modeLabel(step.from)}</span>
+            <ArrowRight size={11} className="shrink-0 opacity-65" />
+            <span className="font-medium text-[var(--fg-secondary)]">{modeLabel(step.to)}</span>
+          </span>
+          <span className="opacity-45">·</span>
+          <span className="min-w-0 truncate">
+            {step.to.e < 0 ? `落在「${toTab}」组尾 RANDOM` : `落在「${toTab}」`}
+          </span>
+        </>
+      )
+    }
+
+    // 上一分类 / 下一分类
+    if (step.action === 2 || step.action === 3) {
+      return (
+        <>
+          <span className="inline-flex items-center gap-1">
+            <span>{fromTab}</span>
+            <ArrowRight size={11} className="shrink-0 opacity-65" />
+            <span className="font-medium text-[var(--fg-secondary)]">{toTab}</span>
+          </span>
+          <span className="opacity-45">·</span>
+          <span className="min-w-0 truncate">
+            {step.to.e < 0 ? '组尾 RANDOM' : `首曲 ${title(landingId)}`}
+          </span>
+          {landingChart && <ChartBadge chart={landingChart} compact />}
+        </>
+      )
+    }
+
+    // 降低难度 / 提高难度
+    if (step.action === 4 || step.action === 5) {
+      return (
+        <>
+          {fromChart && landingChart && (
+            <span className="inline-flex items-center gap-1">
+              <span>{diffs[fromChart.d]}</span>
+              <ArrowRight size={11} className="shrink-0 opacity-65" />
+              <span className="font-medium text-[var(--fg-secondary)]">
+                {diffs[landingChart.d]}
+              </span>
+            </span>
+          )}
+          <span className="opacity-45">·</span>
+          <span className="min-w-0 truncate">{title(landingId)}</span>
+          {landingChart && <ChartBadge chart={landingChart} compact />}
+        </>
+      )
+    }
+
+    // 切换谱型
+    if (step.action === 6) {
+      return (
+        <>
+          {fromChart && landingChart && (
+            <span className="inline-flex items-center gap-1">
+              <span>{types[fromChart.b]}</span>
+              <ArrowRight size={11} className="shrink-0 opacity-65" />
+              <span className="font-medium text-[var(--fg-secondary)]">
+                {types[landingChart.b]}
+              </span>
+            </span>
+          )}
+          <span className="opacity-45">·</span>
+          <span className="min-w-0 truncate">{title(landingId)}</span>
+          {landingChart && <ChartBadge chart={landingChart} compact />}
+        </>
+      )
+    }
+
+    // 向左翻曲 / 向右翻曲
+    return (
+      <>
+        {step.to.e < 0 ? (
+          <span className="min-w-0 truncate">
+            {tabChanged ? `跨至「${toTab}」组尾 RANDOM` : `停在「${toTab}」组尾 RANDOM`}
+          </span>
+        ) : (
+          <>
+            <span className="min-w-0 truncate">
+              {tabChanged ? `跨至「${toTab}」· ${title(landingId)}` : `停在 ${title(landingId)}`}
+            </span>
+            {landingChart && <ChartBadge chart={landingChart} compact />}
+          </>
+        )}
+      </>
+    )
+  }
 
   return (
     <div>
@@ -179,8 +272,7 @@ function StepRow({
           </div>
 
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-            <span className="min-w-0 truncate">{subtitle}</span>
-            {step.action !== 7 && landingChart && <ChartBadge chart={landingChart} compact />}
+            {renderSubtitle()}
           </div>
 
           {step.action === 7 && <MenuSequence keys={step.keys} />}
