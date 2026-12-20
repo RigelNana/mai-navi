@@ -437,18 +437,9 @@ function StepRow({
               {title(landingId)}
             </span>
           </span>
-          {fromChart && (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-none font-bold',
-                DIFF_CHIP[fromChart.d] ?? DIFF_CHIP[3],
-              )}
-            >
-              {DIFF_SHORT[fromChart.d] ?? diffs[fromChart.d]}
-            </span>
-          )}
+          {fromChart && <ChartBadge chart={fromChart} compact />}
           <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {landingChart && <ChartBadge chart={landingChart} compact />}
+          {landingChart && <ChartBadge chart={landingChart} compact hideType={Boolean(fromChart)} />}
         </>
       )
     }

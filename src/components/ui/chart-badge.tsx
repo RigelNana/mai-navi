@@ -17,27 +17,31 @@ export function ChartBadge({
   chart,
   compact = false,
   showRating = false,
+  hideType = false,
   className,
 }: {
   chart: Chart
   compact?: boolean
   showRating?: boolean
+  hideType?: boolean
   className?: string
 }) {
   const { T } = useCatalog()
   const lv = T[2][chart.l] ?? ''
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1 whitespace-nowrap', className)}>
-      <span
-        className={cn(
-          'inline-flex shrink-0 items-center whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-bold leading-none tracking-[0.02em]',
-          chart.b === 1
-            ? 'dx-rainbow'
-            : 'bg-[var(--type-std-bg)] text-[var(--type-std-fg)]',
-        )}
-      >
-        {types[chart.b]}
-      </span>
+      {!hideType && (
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-bold leading-none tracking-[0.02em]',
+            chart.b === 1
+              ? 'dx-rainbow'
+              : 'bg-[var(--type-std-bg)] text-[var(--type-std-fg)]',
+          )}
+        >
+          {types[chart.b]}
+        </span>
+      )}
       <span
         className={cn(
           'tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-bold leading-none',
