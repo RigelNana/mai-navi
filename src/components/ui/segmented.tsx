@@ -54,8 +54,11 @@ export function SegmentedControl<T extends string>({
     }
     const measure = () => {
       const btn = btnRefs.current[activeIdx]
-      if (!btn) return
-      setRect({ left: btn.offsetLeft, width: btn.offsetWidth })
+      // Ignore measurements while ancestor is display:none so returning to view never replays a slide from x=0
+      if (!btn || btn.offsetWidth === 0) return
+      const left = btn.offsetLeft
+      const width = btn.offsetWidth
+      setRect((prev) => (prev && prev.left === left && prev.width === width ? prev : { left, width }))
     }
     measure()
     if (!animate) {
