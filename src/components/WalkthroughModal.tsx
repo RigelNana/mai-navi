@@ -20,6 +20,7 @@ import { Button } from './ui/button'
 import { Jacket } from './ui/jacket'
 import { ChartBadge } from './ui/chart-badge'
 import { SegmentedControl } from './ui/segmented'
+import { MenuKeyChip } from './RoutePanel'
 
 const OP_ICONS = [
   ArrowLeft,
@@ -234,7 +235,7 @@ export function WalkthroughModal({
             )}
 
             {current.keys && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-[var(--fg-secondary)]">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1">
                 {current.keys
                   .reduce<{ key: string; count: number }[]>((acc, k) => {
                     const prev = acc[acc.length - 1]
@@ -243,12 +244,9 @@ export function WalkthroughModal({
                     return acc
                   }, [])
                   .map((item, i) => (
-                    <span key={i} className="inline-flex items-center gap-1.5">
-                      {i > 0 && <ChevronRight size={12} className="text-[var(--fg-muted)] opacity-60" />}
-                      <span className="font-medium">
-                        {item.key}
-                        {item.count > 1 && <span className="tnum ml-0.5 text-[var(--fg-muted)]">×{item.count}</span>}
-                      </span>
+                    <span key={i} className="inline-flex items-center gap-1">
+                      {i > 0 && <ChevronRight size={11} className="text-[var(--fg-muted)] opacity-45" />}
+                      <MenuKeyChip label={item.key} count={item.count} />
                     </span>
                   ))}
               </div>

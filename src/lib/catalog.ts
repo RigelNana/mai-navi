@@ -200,7 +200,10 @@ export function buildCatalogApi(
   }
 
   const songIdOf = (point: Point) => chart(point)?.i ?? -1
-  const tabName = (point: Point) => T[point.f]?.[tOf(catalog, point)] ?? ''
+  const tabName = (point: Point) => {
+    const raw = T[point.f]?.[tOf(catalog, point)] ?? ''
+    return point.f === 2 && raw ? `Lv.${raw}` : raw
+  }
 
   const modeLabel = (point: Point) => {
     const f = FILTER_LABELS[F[point.f]] ?? F[point.f]

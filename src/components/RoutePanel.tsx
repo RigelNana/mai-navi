@@ -8,7 +8,6 @@ import {
   Calendar,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
@@ -22,6 +21,7 @@ import {
   Plus,
   Repeat2,
   RotateCcw,
+  Route as RouteIcon,
   Shuffle,
   Signal,
   SlidersHorizontal,
@@ -47,6 +47,17 @@ const OP_ICONS = [
   Repeat2,
   SlidersHorizontal,
 ]
+
+const OP_TINT = [
+  'bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-400',
+  'bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-400',
+  'bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-400',
+  'bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-400',
+  'bg-purple-500/12 text-purple-600 dark:bg-purple-400/15 dark:text-purple-400',
+  'bg-purple-500/12 text-purple-600 dark:bg-purple-400/15 dark:text-purple-400',
+  'bg-orange-500/12 text-orange-600 dark:bg-orange-400/15 dark:text-orange-400',
+  'bg-zinc-500/12 text-zinc-700 dark:bg-zinc-400/15 dark:text-zinc-300',
+] as const
 
 const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
 const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
@@ -92,7 +103,7 @@ function RandomChip({ tab }: { tab?: string }) {
   )
 }
 
-function MenuKeyChip({ label, count }: { label: string; count: number }) {
+export function MenuKeyChip({ label, count }: { label: string; count: number }) {
   let content = <span>{label}</span>
   if (label === '打开菜单') {
     content = (
@@ -104,7 +115,7 @@ function MenuKeyChip({ label, count }: { label: string; count: number }) {
   } else if (label === '分类左') {
     content = (
       <>
-        <ChevronLeft size={11} strokeWidth={2.2} />
+        <ArrowLeft size={10.5} strokeWidth={2.2} />
         <span>分类</span>
       </>
     )
@@ -112,7 +123,7 @@ function MenuKeyChip({ label, count }: { label: string; count: number }) {
     content = (
       <>
         <span>分类</span>
-        <ChevronRight size={11} strokeWidth={2.2} />
+        <ArrowRight size={10.5} strokeWidth={2.2} />
       </>
     )
   } else if (label === '切到排序栏') {
@@ -125,7 +136,7 @@ function MenuKeyChip({ label, count }: { label: string; count: number }) {
   } else if (label === '排序左') {
     content = (
       <>
-        <ChevronLeft size={11} strokeWidth={2.2} />
+        <ArrowLeft size={10.5} strokeWidth={2.2} />
         <span>排序</span>
       </>
     )
@@ -133,7 +144,7 @@ function MenuKeyChip({ label, count }: { label: string; count: number }) {
     content = (
       <>
         <span>排序</span>
-        <ChevronRight size={11} strokeWidth={2.2} />
+        <ArrowRight size={10.5} strokeWidth={2.2} />
       </>
     )
   } else if (label === '确认') {
@@ -146,9 +157,9 @@ function MenuKeyChip({ label, count }: { label: string; count: number }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
+    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
       {content}
-      {count > 1 && <span className="tnum ml-0.5 text-[var(--fg-muted)]">×{count}</span>}
+      {count > 1 && <span className="tnum text-[var(--fg-muted)]">×{count}</span>}
     </span>
   )
 }
@@ -372,8 +383,13 @@ function StepRow({
           {index + 1}
         </span>
 
-        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] transition-colors duration-150 group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--fg-primary)]">
-          <Icon size={16} strokeWidth={1.75} />
+        <span
+          className={cn(
+            'flex size-8.5 shrink-0 items-center justify-center rounded-lg transition-colors duration-150',
+            OP_TINT[step.action] ?? OP_TINT[7],
+          )}
+        >
+          <Icon size={16} strokeWidth={1.85} />
         </span>
 
         <div className="min-w-0 flex-1 pt-0.5">
@@ -503,51 +519,48 @@ export const RoutePanel = memo(function RoutePanel({
         </div>
       )}
 
-      {/* Pinned Clean Header */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)]/45 px-5 py-4 sm:px-6 sm:py-5">
-        <div>
-          <div className="text-xs font-medium text-[var(--fg-muted)]">最短路线</div>
+      {/* Pinned Compact Header — matches PlannerPanel's tonal scale */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)]/45 px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
+            <RouteIcon size={15} strokeWidth={2} className="text-[var(--fg-muted)]" />
+            <span>最短路线</span>
+          </span>
           <div
             key={routeSig}
-            className="anim-metric mt-1 flex items-baseline gap-3"
+            className="anim-metric tnum inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-xs"
             aria-live="polite"
           >
-            <span className="flex items-baseline gap-1">
-              <strong className="tnum text-[32px] leading-none font-bold tracking-[-0.03em] text-[var(--fg-primary)] sm:text-[36px]">
-                {route ? route.total : '—'}
-              </strong>
-              <span className="text-xs font-medium text-[var(--fg-secondary)]">次按键</span>
-            </span>
-            <span className="h-4 w-px bg-[var(--border-subtle)]/65" />
-            <span className="flex items-baseline gap-1">
-              <strong className="tnum text-xl leading-none font-semibold text-[var(--fg-primary)]">
-                {route ? groups.length : '—'}
-              </strong>
-              <span className="text-xs font-medium text-[var(--fg-secondary)]">步</span>
+            <strong className="font-semibold text-[var(--fg-primary)]">
+              {route ? `${route.total} 键` : '—'}
+            </strong>
+            <span className="opacity-30">·</span>
+            <span className="font-medium text-[var(--fg-secondary)]">
+              {route ? `${groups.length} 步` : '—'}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="secondary"
-            size="md"
+            size="sm"
             disabled={!route}
             onClick={handleCopy}
             aria-label="复制路线文本"
           >
             <span key={copied ? 'check' : 'copy'} className="anim-icon-pop inline-flex">
-              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? <Check size={14} /> : <Copy size={14} />}
             </span>
             <span>{copied ? '已复制' : '复制'}</span>
           </Button>
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             disabled={!route || groups.length === 0}
             onClick={() => setWalkOpen(true)}
           >
-            <Navigation size={15} />
+            <Navigation size={14} />
             <span>{route && groups.length === 0 ? '已到达' : '开始引导'}</span>
           </Button>
         </div>
