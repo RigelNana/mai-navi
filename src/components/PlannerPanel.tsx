@@ -314,7 +314,7 @@ export const PlannerPanel = memo(function PlannerPanel({
             <div
               role="group"
               aria-label="起点难度"
-              className="relative grid grid-cols-5 rounded-xl bg-[var(--bg-subtle)] p-[3px]"
+              className="diff-rail-bg relative grid grid-cols-5 rounded-xl p-[3px]"
             >
               {/* Pure GPU-composited sliding difficulty capsule */}
               <span
@@ -444,7 +444,7 @@ export const PlannerPanel = memo(function PlannerPanel({
           ref={goalDiffRailRef}
           role="group"
           aria-label="目标难度限制"
-          className="relative mt-2.5 grid grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl bg-[var(--bg-subtle)] p-[3px]"
+          className="diff-rail-goal-bg relative mt-2.5 grid grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl p-[3px]"
         >
           <span
             aria-hidden="true"

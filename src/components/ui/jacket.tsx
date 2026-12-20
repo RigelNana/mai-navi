@@ -29,7 +29,7 @@ export function Jacket({
       <span
         style={{ width: size, height: size }}
         className={cn(
-          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-fg)]',
+          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--accent-soft)] text-[var(--accent-fg)]',
           className,
         )}
       >

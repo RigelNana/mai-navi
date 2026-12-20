@@ -97,8 +97,8 @@ function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize
 
 function RandomChip({ tab }: { tab?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--accent-fg)]">
-      <Shuffle size={10.5} strokeWidth={2} className="shrink-0" />
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-fg)]">
+      <Shuffle size={11} strokeWidth={2} className="shrink-0" />
       {tab ? <span>{tab} · RANDOM</span> : <span>RANDOM</span>}
     </span>
   )
