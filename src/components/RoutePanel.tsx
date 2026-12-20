@@ -250,7 +250,7 @@ function StepTrail({
   cut: string
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { catalog, songIdOf, tabName, describePoint } = useCatalog()
+  const { catalog, chart, title, songIdOf, tabName, describePoint } = useCatalog()
 
   const trailPositions = useMemo(() => {
     const orderCache = new Map<string, number[][]>()
@@ -302,13 +302,26 @@ function StepTrail({
       <div className="space-y-0.5">
         {step.trail.map((pt, idx) => {
           const pos = trailPositions[idx]
+          const ptSongId = songIdOf(pt)
+          const ptChart = chart(pt)
           return (
             <div
               key={idx}
-              className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
+              className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
             >
-              <Jacket songId={songIdOf(pt)} size={24} className="rounded-md" />
-              <span className="min-w-0 flex-1 truncate">{describePoint(pt)}</span>
+              <Jacket songId={ptSongId} size={24} className="rounded-md" />
+              {pt.e < 0 ? (
+                <div className="min-w-0 flex-1">
+                  <RandomChip tab={tabName(pt)} />
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="min-w-0 truncate font-medium text-[var(--fg-primary)]">
+                    {title(ptSongId)}
+                  </span>
+                  {ptChart && <ChartBadge chart={ptChart} compact className="shrink-0" />}
+                </div>
+              )}
               {pos != null && (
                 <span className="tnum shrink-0 text-[11px] text-[var(--fg-muted)]">#{pos}</span>
               )}

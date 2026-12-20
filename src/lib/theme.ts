@@ -58,34 +58,15 @@ export function useTheme() {
         return
       }
 
-      let x = window.innerWidth - 48
-      let y = 28
-      if (e?.currentTarget) {
-        const rect = e.currentTarget.getBoundingClientRect()
-        x = rect.left + rect.width / 2
-        y = rect.top + rect.height / 2
-      } else if (e) {
-        x = e.clientX
-        y = e.clientY
-      }
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y),
-      )
-
       const transition = doc.startViewTransition(commit)
       transition.ready
         .then(() => {
           document.documentElement.animate(
+            { opacity: [0, 1] },
             {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`,
-              ],
-            },
-            {
-              duration: 420,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              duration: 280,
+              easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+              fill: 'both',
               pseudoElement: '::view-transition-new(root)',
             },
           )
