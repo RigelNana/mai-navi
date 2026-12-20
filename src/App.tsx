@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw, Route as RouteIcon, SlidersHorizontal } from 'lucide-react'
+import { Disc3, RotateCcw, Route as RouteIcon } from 'lucide-react'
 import { defaultTab, exists, oneOrder, source, tOf, type Goal, type Point, type Rules } from './model'
 import { availableGoal, CN, profileKey, relocate } from './profiles'
 import { fetchLiveAliases, readCachedAliases, type AliasState } from './lib/aliases'
@@ -427,9 +427,9 @@ function Workspace({
                   mobileView === 'planner' && 'bg-[var(--bg-subtle)] text-[var(--fg-primary)]',
                 )}
               >
-                <SlidersHorizontal size={16} strokeWidth={mobileView === 'planner' ? 2.1 : 1.8} />
+                <Disc3 size={16} strokeWidth={mobileView === 'planner' ? 2.1 : 1.8} />
               </span>
-              <span className={cn(mobileView === 'planner' && 'font-semibold')}>设定</span>
+              <span className={cn(mobileView === 'planner' && 'font-semibold')}>选曲</span>
             </button>
 
             <button
