@@ -57,7 +57,7 @@ const START_TYPE_OPTIONS: SegmentedOption<string>[] = [
   {
     value: '1',
     label: types[1],
-    activeClassName: 'bg-[var(--type-dx-solid)]',
+    activeClassName: 'dx-rainbow',
     idleClassName: 'hover:text-[var(--type-dx-fg)]',
   },
 ]
@@ -140,7 +140,7 @@ export const PlannerPanel = memo(function PlannerPanel({
         value: '1',
         label: types[1],
         disabled: !goalHasDx,
-        activeClassName: 'bg-[var(--type-dx-solid)]',
+        activeClassName: 'dx-rainbow',
         idleClassName: 'hover:text-[var(--type-dx-fg)]',
       },
     ],
@@ -371,16 +371,16 @@ export const PlannerPanel = memo(function PlannerPanel({
         </div>
       </div>
 
-      {/* Soft Fading Divider + Swap */}
-      <div className="relative my-5 flex items-center justify-center">
-        <div className="h-px w-full bg-gradient-to-r from-transparent via-[var(--border-subtle)]/75 to-transparent" />
+      {/* Balanced Fading Divider + Swap */}
+      <div className="my-4 flex items-center gap-3">
+        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--border-subtle)]/80" />
         <button
           type="button"
           disabled={startIsRandom}
           onClick={handleSwapClick}
           aria-label="交换起点和目标"
           title="交换起点和目标"
-          className="absolute inline-flex size-8 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ring-4 ring-[var(--bg-surface)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:scale-90 disabled:opacity-40"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:scale-90 disabled:opacity-40"
         >
           <ArrowDownUp
             size={15}
@@ -388,6 +388,7 @@ export const PlannerPanel = memo(function PlannerPanel({
             className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           />
         </button>
+        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[var(--border-subtle)]/80" />
       </div>
 
       {/* Goal */}

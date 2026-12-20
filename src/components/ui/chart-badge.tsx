@@ -32,7 +32,7 @@ export function ChartBadge({
         className={cn(
           'inline-flex shrink-0 items-center whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-bold leading-none tracking-[0.02em]',
           chart.b === 1
-            ? 'bg-[var(--type-dx-bg)] text-[var(--type-dx-fg)]'
+            ? 'dx-rainbow'
             : 'bg-[var(--type-std-bg)] text-[var(--type-std-fg)]',
         )}
       >
