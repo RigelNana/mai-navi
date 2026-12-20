@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowDownUp,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -8,6 +9,7 @@ import {
   ChevronsRight,
   Copy,
   Flag,
+  LayoutGrid,
   LocateFixed,
   Minus,
   Navigation,
@@ -192,7 +194,26 @@ const StepRow = memo(function StepRow({
   const { chart, songIdOf, tabName } = useCatalog()
   const [open, setOpen] = useState(false)
 
-  const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
+  const onlyFilterChanged =
+    step.action === 7 && step.from.f !== step.to.f && step.from.s === step.to.s
+  const onlySortChanged =
+    step.action === 7 && step.from.s !== step.to.s && step.from.f === step.to.f
+
+  const Icon = onlyFilterChanged
+    ? LayoutGrid
+    : onlySortChanged
+      ? ArrowDownUp
+      : (OP_ICONS[step.action] ?? SlidersHorizontal)
+
+  const stepHeading =
+    step.action === 7
+      ? onlyFilterChanged
+        ? '切换分类'
+        : onlySortChanged
+          ? '切换排序'
+          : '切换分类与排序'
+      : OP_LABELS[step.action]
+
   const fromChart = chart(step.from)
   const landingId = songIdOf(step.to)
   const landingChart = chart(step.to)
@@ -203,8 +224,6 @@ const StepRow = memo(function StepRow({
   const renderDetail = () => {
     // 切换分类/排序
     if (step.action === 7) {
-      const onlyFilterChanged = step.from.f !== step.to.f && step.from.s === step.to.s
-      const onlySortChanged = step.from.s !== step.to.s && step.from.f === step.to.f
       return (
         <div className="flex w-full flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -315,7 +334,7 @@ const StepRow = memo(function StepRow({
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
-              {OP_LABELS[step.action]}
+              {stepHeading}
             </span>
             {step.action !== 7 && step.cost > 1 && (
               <span className="tnum rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--fg-secondary)]">

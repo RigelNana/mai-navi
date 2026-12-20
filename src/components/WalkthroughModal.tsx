@@ -77,7 +77,11 @@ export function WalkthroughModal({
         action: g.action,
         headline:
           g.action === 7
-            ? OP_LABELS[7]
+            ? g.from.f !== g.to.f && g.from.s === g.to.s
+              ? '切换分类'
+              : g.from.s !== g.to.s && g.from.f === g.to.f
+                ? '切换排序'
+                : '切换分类与排序'
             : g.cost > 1
               ? `${OP_LABELS[g.action]} × ${g.cost}`
               : OP_LABELS[g.action],
