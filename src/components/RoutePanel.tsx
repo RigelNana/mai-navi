@@ -74,9 +74,43 @@ const DIFF_CHIP = [
   'bg-[var(--diff-4-bg)] text-[var(--diff-4-fg)] ring-1 ring-inset ring-[var(--diff-4-border)]',
 ] as const
 
-function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize?: boolean }) {
+function ModeChip({
+  f,
+  s,
+  tab,
+  emphasize = false,
+}: {
+  f: number
+  s: number
+  tab?: string
+  emphasize?: boolean
+}) {
   const FIcon = FILTER_ICONS[f] ?? LayoutGrid
   const SIcon = SORT_ICONS[s] ?? ArrowDownAZ
+  return (
+    <span
+      className={cn(
+        'inline-flex max-w-full items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
+        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
+      )}
+    >
+      <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
+      <span className="shrink-0">{FILTER_SHORT[f]}</span>
+      <span className="opacity-35">·</span>
+      <SIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
+      <span className="shrink-0">{SORT_SHORT[s]}</span>
+      {tab && (
+        <>
+          <span className="opacity-35">·</span>
+          <span className="truncate">{tab}</span>
+        </>
+      )}
+    </span>
+  )
+}
+
+function FilterChip({ f, emphasize = false }: { f: number; emphasize?: boolean }) {
+  const FIcon = FILTER_ICONS[f] ?? LayoutGrid
   return (
     <span
       className={cn(
@@ -86,7 +120,19 @@ function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize
     >
       <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
       <span>{FILTER_SHORT[f]}</span>
-      <span className="opacity-35">·</span>
+    </span>
+  )
+}
+
+function SortChip({ s, emphasize = false }: { s: number; emphasize?: boolean }) {
+  const SIcon = SORT_ICONS[s] ?? ArrowDownAZ
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
+        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
+      )}
+    >
       <SIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
       <span>{SORT_SHORT[s]}</span>
     </span>
@@ -223,15 +269,35 @@ function StepTrail({
     })
   }, [step.trail, catalog, cut])
 
+  const fromTab = tabName(step.from)
+  const toTab = tabName(step.to)
+  const modeChanged = step.from.f !== step.to.f || step.from.s !== step.to.s
+  const tabChanged = fromTab !== toTab
+
   return (
     <div className="pt-2.5 pr-3 pb-3 pl-[56px] text-xs">
-      <div className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[11px] text-[var(--fg-muted)]">
-        <ModeChip f={step.from.f} s={step.from.s} />
-        <TabChip label={tabName(step.from)} />
-        <ArrowRight size={11} className="opacity-50" />
-        <ModeChip f={step.to.f} s={step.to.s} emphasize />
-        <TabChip label={tabName(step.to)} emphasize />
-      </div>
+      {modeChanged ? (
+        <div className="mb-2 flex flex-col gap-1 text-[11px] text-[var(--fg-muted)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ModeChip f={step.from.f} s={step.from.s} tab={fromTab} />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ArrowRight size={11} className="shrink-0 opacity-50" />
+            <ModeChip f={step.to.f} s={step.to.s} tab={toTab} emphasize />
+          </div>
+        </div>
+      ) : tabChanged ? (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
+          <ModeChip f={step.to.f} s={step.to.s} />
+          <TabChip label={fromTab} />
+          <ArrowRight size={11} className="shrink-0 opacity-50" />
+          <TabChip label={toTab} emphasize />
+        </div>
+      ) : (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
+          <ModeChip f={step.to.f} s={step.to.s} tab={toTab} />
+        </div>
+      )}
       <div className="space-y-0.5">
         {step.trail.map((pt, idx) => {
           const pos = trailPositions[idx]
@@ -287,11 +353,29 @@ function StepRow({
   const renderDetail = () => {
     // 切换分类/排序
     if (step.action === 7) {
+      const onlyFilterChanged = step.from.f !== step.to.f && step.from.s === step.to.s
+      const onlySortChanged = step.from.s !== step.to.s && step.from.f === step.to.f
       return (
         <>
-          <ModeChip f={step.from.f} s={step.from.s} />
-          <ArrowRight size={11} className="shrink-0 opacity-50" />
-          <ModeChip f={step.to.f} s={step.to.s} emphasize />
+          {onlyFilterChanged ? (
+            <>
+              <FilterChip f={step.from.f} />
+              <ArrowRight size={11} className="shrink-0 opacity-50" />
+              <FilterChip f={step.to.f} emphasize />
+            </>
+          ) : onlySortChanged ? (
+            <>
+              <SortChip s={step.from.s} />
+              <ArrowRight size={11} className="shrink-0 opacity-50" />
+              <SortChip s={step.to.s} emphasize />
+            </>
+          ) : (
+            <>
+              <ModeChip f={step.from.f} s={step.from.s} />
+              <ArrowRight size={11} className="shrink-0 opacity-50" />
+              <ModeChip f={step.to.f} s={step.to.s} emphasize />
+            </>
+          )}
           {step.to.e < 0 && <RandomChip tab={toTab} />}
         </>
       )
@@ -323,6 +407,12 @@ function StepRow({
     if (step.action === 4 || step.action === 5) {
       return (
         <>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Jacket songId={landingId} size={18} className="rounded-[4px]" />
+            <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
+              {title(landingId)}
+            </span>
+          </span>
           {fromChart && (
             <span
               className={cn(
@@ -335,7 +425,6 @@ function StepRow({
           )}
           <ArrowRight size={11} className="shrink-0 opacity-50" />
           {landingChart && <ChartBadge chart={landingChart} compact />}
-          <span className="min-w-0 truncate">{title(landingId)}</span>
         </>
       )
     }
@@ -344,6 +433,12 @@ function StepRow({
     if (step.action === 6) {
       return (
         <>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Jacket songId={landingId} size={18} className="rounded-[4px]" />
+            <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
+              {title(landingId)}
+            </span>
+          </span>
           {fromChart && (
             <span
               className={cn(
@@ -358,7 +453,6 @@ function StepRow({
           )}
           <ArrowRight size={11} className="shrink-0 opacity-50" />
           {landingChart && <ChartBadge chart={landingChart} compact />}
-          <span className="min-w-0 truncate">{title(landingId)}</span>
         </>
       )
     }

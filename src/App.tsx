@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCcw, Route as RouteIcon } from 'lucide-react'
 import { defaultTab, exists, oneOrder, source, tOf, type Goal, type Point, type Rules } from './model'
 import { availableGoal, CN, profileKey, relocate } from './profiles'
 import { fetchLiveAliases, readCachedAliases, type AliasState } from './lib/aliases'
+import { cn } from './lib/utils'
 import {
   buildCatalogApi,
   CatalogContext,
@@ -177,6 +178,7 @@ function Workspace({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerMode, setPickerMode] = useState<'start' | 'goal'>('start')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [mobileView, setMobileView] = useState<'planner' | 'route'>('planner')
   const [recent, setRecent] = usePersistedState<number[]>('recent', [])
   const [onlineJackets, setOnlineJackets] = usePersistedState<boolean>('jackets', true)
   const [toast, setToast] = useState<ToastMessage | null>(null)
@@ -311,6 +313,20 @@ function Workspace({
     retry: 0,
   })
 
+  const routeData = routeQuery.data?.route
+  const routeGroupCount = useMemo(() => {
+    if (!routeData) return 0
+    return api.groupRoute(
+      routeQuery.data?.start ?? start,
+      routeData,
+      routeQuery.data?.rules ?? rules,
+    ).length
+  }, [api, routeData, routeQuery.data?.start, routeQuery.data?.rules, start, rules])
+
+  const startDisplayTitle =
+    startSongId >= 0 ? title(startSongId) : `${api.tabName(start)} · RANDOM`
+  const goalDisplayTitle = title(goal.i)
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (pickerOpen || settingsOpen || document.querySelector('[role="dialog"],[role="listbox"]')) {
@@ -341,7 +357,7 @@ function Workspace({
 
   return (
     <JacketOnlineContext.Provider value={onlineJackets}>
-      <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--fg-primary)] lg:h-[100dvh] lg:overflow-hidden">
+      <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--fg-primary)]">
         <Header
           cut={rules.cut}
           onChangeRegion={handleRegionChange}
@@ -350,23 +366,70 @@ function Workspace({
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:min-h-0 lg:overflow-hidden lg:py-7">
-          <div className="grid grid-cols-1 gap-6 lg:max-h-full lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
-            <PlannerPanel
-              start={start}
-              goal={goal}
-              cut={rules.cut}
-              onUpdateMachine={updateMachine}
-              onToggleVersionDirection={toggleVersionDirection}
-              onUpdateStartRandomTab={(tabIdx) => setStart({ ...start, e: ~tabIdx })}
-              onUpdateGoal={setGoal}
-              onSwap={swapEndpoints}
-              onOpenPicker={openPicker}
-            />
+        <main
+          className={cn(
+            'mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col px-3.5 sm:px-6 lg:overflow-hidden lg:py-7',
+            mobileView === 'planner'
+              ? 'overflow-y-auto pt-3.5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:pt-6'
+              : 'overflow-hidden pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pt-4',
+          )}
+        >
+          {/* Mobile route-page top navigation bar */}
+          {mobileView === 'route' && (
+            <div className="anim-fade mb-2.5 flex shrink-0 items-center gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileView('planner')}
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--fg-primary)] shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--bg-hover)]"
+              >
+                <ArrowLeft size={14} strokeWidth={2.2} />
+                <span>设定</span>
+              </button>
+              <div className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-xl bg-[var(--bg-surface)] px-2.5 text-xs shadow-[var(--shadow-card)]">
+                <button
+                  type="button"
+                  onClick={() => openPicker('start')}
+                  className="min-w-0 flex-1 truncate text-left font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                  title={startDisplayTitle}
+                >
+                  {startDisplayTitle}
+                </button>
+                <ArrowRight size={12} className="shrink-0 text-[var(--fg-muted)] opacity-55" />
+                <button
+                  type="button"
+                  onClick={() => openPicker('goal')}
+                  className="min-w-0 flex-1 truncate text-right font-semibold text-[var(--fg-primary)]"
+                  title={goalDisplayTitle}
+                >
+                  {goalDisplayTitle}
+                </button>
+              </div>
+            </div>
+          )}
 
-            <div className="min-w-0 lg:relative lg:min-h-0">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 lg:grid lg:max-h-full lg:grid-cols-[minmax(370px,420px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)]">
+            <div className={cn(mobileView === 'route' ? 'hidden lg:block' : 'anim-fade block')}>
+              <PlannerPanel
+                start={start}
+                goal={goal}
+                cut={rules.cut}
+                onUpdateMachine={updateMachine}
+                onToggleVersionDirection={toggleVersionDirection}
+                onUpdateStartRandomTab={(tabIdx) => setStart({ ...start, e: ~tabIdx })}
+                onUpdateGoal={setGoal}
+                onSwap={swapEndpoints}
+                onOpenPicker={openPicker}
+              />
+            </div>
+
+            <div
+              className={cn(
+                'min-w-0 lg:relative lg:block lg:min-h-0',
+                mobileView === 'planner' ? 'hidden' : 'anim-fade flex min-h-0 flex-1 flex-col',
+              )}
+            >
               <RoutePanel
-                className="lg:absolute lg:inset-0"
+                className="min-h-0 flex-1 lg:absolute lg:inset-0"
                 route={routeQuery.data?.route}
                 routeStart={routeQuery.data?.start ?? start}
                 routeRules={routeQuery.data?.rules ?? rules}
@@ -376,6 +439,7 @@ function Workspace({
                 onArrive={(pt) => {
                   const prev = start
                   setStart(pt)
+                  setMobileView('planner')
                   pushToast(`已更新起点为《${title(songIdOf(pt))}》`, () => setStart(prev))
                 }}
                 onResetFilters={() => applyRules({ ...DEFAULT_RULES, cut: rules.cut })}
@@ -384,6 +448,51 @@ function Workspace({
             </div>
           </div>
         </main>
+
+        {/* Mobile sticky bottom route preview bar (Planner page) */}
+        {mobileView === 'planner' && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileView('route')}
+              className="pointer-events-auto mx-auto flex w-full max-w-[540px] items-center justify-between gap-3 rounded-2xl bg-[var(--bg-surface)]/95 p-2.5 pl-3 text-left shadow-[var(--shadow-float)] ring-1 ring-[var(--border-subtle)]/70 backdrop-blur-md transition-transform active:scale-[0.985]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-fg)]">
+                  <RouteIcon size={16} strokeWidth={2} />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[13px] leading-tight font-semibold text-[var(--fg-primary)]">
+                    {routeQuery.isError ? (
+                      <span>路线计算失败</span>
+                    ) : routeData === null ? (
+                      <span>无可达路线</span>
+                    ) : routeData === undefined ? (
+                      <span>正在计算路线…</span>
+                    ) : routeData.total === 0 ? (
+                      <span>已在目标谱面</span>
+                    ) : (
+                      <span className="tnum">
+                        {routeData.total} 键 · {routeGroupCount} 步
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[var(--fg-muted)]">
+                    <span className="truncate">{startDisplayTitle}</span>
+                    <ArrowRight size={10} className="shrink-0 opacity-60" />
+                    <span className="truncate font-medium text-[var(--fg-secondary)]">
+                      {goalDisplayTitle}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex h-8.5 shrink-0 items-center gap-1 rounded-xl bg-[var(--accent)] px-3 text-xs font-semibold text-white">
+                <span>查看路线</span>
+                <ArrowRight size={13} strokeWidth={2.3} />
+              </span>
+            </button>
+          </div>
+        )}
 
         <SongPickerModal
           open={pickerOpen}
