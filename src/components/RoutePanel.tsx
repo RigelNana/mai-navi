@@ -1,21 +1,14 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
-  Activity,
-  ArrowDownAZ,
   ArrowLeft,
   ArrowRight,
-  BarChart3,
-  Calendar,
   Check,
   ChevronDown,
-  ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Copy,
   Flag,
-  History,
-  LayoutGrid,
-  ListMusic,
+  ListChecks,
   LocateFixed,
   Minus,
   Navigation,
@@ -23,12 +16,9 @@ import {
   Repeat2,
   RotateCcw,
   Route as RouteIcon,
-  Shuffle,
-  Signal,
   SlidersHorizontal,
-  Type,
 } from 'lucide-react'
-import { diffs, oneOrder, tOf, types, type Point, type Route, type Rules } from '@/model'
+import { oneOrder, tOf, type Catalog, type Point, type Route, type Rules } from '@/model'
 import { OP_LABELS, useCatalog, type RouteStepGroup } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
@@ -37,6 +27,18 @@ import { ChartBadge } from './ui/chart-badge'
 import { SmoothCollapse } from './ui/collapse'
 import { ModalDialog } from './ui/dialog'
 import { WalkthroughModal } from './WalkthroughModal'
+import {
+  FilterChip,
+  MenuKeyChip,
+  MenuSequence,
+  ModeChip,
+  RandomChip,
+  SongLine,
+  SortChip,
+  TabChip,
+} from './RouteBadges'
+
+export { MenuKeyChip }
 
 const OP_ICONS = [
   ArrowLeft,
@@ -60,214 +62,49 @@ const OP_TINT = [
   'bg-zinc-500/12 text-zinc-700 dark:bg-zinc-400/15 dark:text-zinc-300',
 ] as const
 
-const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
-const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
-const FILTER_SHORT = ['流派', '曲名', '等级', '版本', '全部'] as const
-const SORT_SHORT = ['曲名序', '等级', '日期', 'BPM'] as const
-const DIFF_SHORT = ['BAS', 'ADV', 'EXP', 'MAS', 'Re:M'] as const
+// Cache oneOrder() per catalog + view so tapping a step to expand never sorts 1,400+ songs on the tap frame.
+const orderCacheByCatalog = new WeakMap<Catalog, Map<string, number[][]>>()
 
-const DIFF_CHIP = [
-  'bg-[var(--diff-0-bg)] text-[var(--diff-0-fg)]',
-  'bg-[var(--diff-1-bg)] text-[var(--diff-1-fg)]',
-  'bg-[var(--diff-2-bg)] text-[var(--diff-2-fg)]',
-  'bg-[var(--diff-3-bg)] text-[var(--diff-3-fg)]',
-  'bg-[var(--diff-4-bg)] text-[var(--diff-4-fg)] ring-1 ring-inset ring-[var(--diff-4-border)]',
-] as const
-
-function ModeChip({
-  f,
-  s,
-  tab,
-  emphasize = false,
-}: {
-  f: number
-  s: number
-  tab?: string
-  emphasize?: boolean
-}) {
-  const FIcon = FILTER_ICONS[f] ?? LayoutGrid
-  const SIcon = SORT_ICONS[s] ?? ArrowDownAZ
-  return (
-    <span
-      className={cn(
-        'inline-flex max-w-full items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
-        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
-      )}
-    >
-      <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
-      <span className="shrink-0">{FILTER_SHORT[f]}</span>
-      <span className="opacity-35">·</span>
-      <SIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
-      <span className="shrink-0">{SORT_SHORT[s]}</span>
-      {tab && (
-        <>
-          <span className="opacity-35">·</span>
-          <span className="truncate">{tab}</span>
-        </>
-      )}
-    </span>
-  )
-}
-
-function FilterChip({ f, emphasize = false }: { f: number; emphasize?: boolean }) {
-  const FIcon = FILTER_ICONS[f] ?? LayoutGrid
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
-        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
-      )}
-    >
-      <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
-      <span>{FILTER_SHORT[f]}</span>
-    </span>
-  )
-}
-
-function SortChip({ s, emphasize = false }: { s: number; emphasize?: boolean }) {
-  const SIcon = SORT_ICONS[s] ?? ArrowDownAZ
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
-        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
-      )}
-    >
-      <SIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
-      <span>{SORT_SHORT[s]}</span>
-    </span>
-  )
-}
-
-function RandomChip({ tab }: { tab?: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--accent-fg)]">
-      <Shuffle size={10.5} strokeWidth={2} className="shrink-0" />
-      {tab ? <span>{tab} · RANDOM</span> : <span>RANDOM</span>}
-    </span>
-  )
-}
-
-function TabChip({ label, emphasize = false }: { label: string; emphasize?: boolean }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
-        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
-      )}
-    >
-      {label}
-    </span>
-  )
-}
-
-export function MenuKeyChip({ label, count }: { label: string; count: number }) {
-  let content = <span>{label}</span>
-  if (label === '打开菜单') {
-    content = (
-      <>
-        <SlidersHorizontal size={10.5} strokeWidth={2} className="opacity-70" />
-        <span>菜单</span>
-      </>
-    )
-  } else if (label === '分类左') {
-    content = (
-      <>
-        <ArrowLeft size={10.5} strokeWidth={2.2} />
-        <span>分类</span>
-      </>
-    )
-  } else if (label === '分类右') {
-    content = (
-      <>
-        <span>分类</span>
-        <ArrowRight size={10.5} strokeWidth={2.2} />
-      </>
-    )
-  } else if (label === '切到排序栏') {
-    content = (
-      <>
-        <ArrowRight size={10.5} strokeWidth={2.2} />
-        <span>排序栏</span>
-      </>
-    )
-  } else if (label === '排序左') {
-    content = (
-      <>
-        <ArrowLeft size={10.5} strokeWidth={2.2} />
-        <span>排序</span>
-      </>
-    )
-  } else if (label === '排序右') {
-    content = (
-      <>
-        <span>排序</span>
-        <ArrowRight size={10.5} strokeWidth={2.2} />
-      </>
-    )
-  } else if (label === '确认') {
-    content = (
-      <>
-        <Check size={10.5} strokeWidth={2.4} />
-        <span>确认</span>
-      </>
-    )
+function getCachedOrder(catalog: Catalog, f: number, s: number, r: number, cut: string) {
+  let map = orderCacheByCatalog.get(catalog)
+  if (!map) {
+    map = new Map()
+    orderCacheByCatalog.set(catalog, map)
   }
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
-      {content}
-      {count > 1 && <span className="tnum text-[var(--fg-muted)]">×{count}</span>}
-    </span>
-  )
-}
-
-function MenuSequence({ keys }: { keys: string[] }) {
-  const grouped: { key: string; count: number }[] = []
-  for (const key of keys) {
-    const prev = grouped[grouped.length - 1]
-    if (prev && prev.key === key) prev.count++
-    else grouped.push({ key, count: 1 })
+  const key = `${f}-${s}-${r}-${cut}`
+  let groups = map.get(key)
+  if (!groups) {
+    groups = oneOrder(catalog, f, s, r, cut)
+    map.set(key, groups)
   }
-  return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[var(--border-subtle)]/45 pt-2">
-      {grouped.map((item, idx) => (
-        <span key={idx} className="inline-flex items-center gap-1">
-          {idx > 0 && <ChevronRight size={11} className="text-[var(--fg-muted)] opacity-40" />}
-          <MenuKeyChip label={item.key} count={item.count} />
-        </span>
-      ))}
-    </div>
-  )
+  return groups
 }
 
-function StepTrail({
+const StepTrail = memo(function StepTrail({
   step,
   cut,
+  full,
   onJumpToPoint,
 }: {
   step: RouteStepGroup
   cut: string
+  full: boolean
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { catalog, chart, title, songIdOf, tabName, describePoint } = useCatalog()
+  const { catalog, chart, songIdOf, tabName, describePoint } = useCatalog()
 
-  const trailPositions = useMemo(() => {
-    const orderCache = new Map<string, number[][]>()
-    return step.trail.map((pt) => {
-      const key = `${pt.f}-${pt.s}-${pt.r}`
-      let groups = orderCache.get(key)
-      if (!groups) {
-        groups = oneOrder(catalog, pt.f, pt.s, pt.r, cut)
-        orderCache.set(key, groups)
-      }
-      const tabIdx = tOf(catalog, pt)
-      const list = groups[tabIdx] ?? []
-      if (pt.e < 0) return list.length + 1
-      const pos = list.indexOf(pt.e)
-      return pos >= 0 ? pos + 1 : null
-    })
-  }, [step.trail, catalog, cut])
+  const trailPositions = useMemo(
+    () =>
+      step.trail.map((pt) => {
+        const groups = getCachedOrder(catalog, pt.f, pt.s, pt.r, cut)
+        const tabIdx = tOf(catalog, pt)
+        const list = groups[tabIdx] ?? []
+        if (pt.e < 0) return list.length + 1
+        const pos = list.indexOf(pt.e)
+        return pos >= 0 ? pos + 1 : null
+      }),
+    [step.trail, catalog, cut],
+  )
 
   const fromTab = tabName(step.from)
   const toTab = tabName(step.to)
@@ -299,6 +136,7 @@ function StepTrail({
           <ModeChip f={step.to.f} s={step.to.s} tab={toTab} />
         </div>
       )}
+
       <div className="space-y-0.5">
         {step.trail.map((pt, idx) => {
           const pos = trailPositions[idx]
@@ -309,19 +147,16 @@ function StepTrail({
               key={idx}
               className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
             >
-              <Jacket songId={ptSongId} size={24} className="rounded-md" />
-              {pt.e < 0 ? (
-                <div className="min-w-0 flex-1">
-                  <RandomChip tab={tabName(pt)} />
-                </div>
-              ) : (
-                <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className="min-w-0 truncate font-medium text-[var(--fg-primary)]">
-                    {title(ptSongId)}
-                  </span>
-                  {ptChart && <ChartBadge chart={ptChart} compact className="shrink-0" />}
-                </div>
-              )}
+              <div className="min-w-0 flex-1">
+                <SongLine
+                  songId={ptSongId}
+                  chart={ptChart}
+                  randomTab={tabName(pt)}
+                  full={full}
+                  jacketSize={24}
+                  titleClassName="text-[var(--fg-primary)]"
+                />
+              </div>
               {pos != null && (
                 <span className="tnum shrink-0 text-[11px] text-[var(--fg-muted)]">#{pos}</span>
               )}
@@ -340,20 +175,22 @@ function StepTrail({
       </div>
     </div>
   )
-}
+})
 
-function StepRow({
+const StepRow = memo(function StepRow({
   step,
   index,
   cut,
+  full,
   onJumpToPoint,
 }: {
   step: RouteStepGroup
   index: number
   cut: string
+  full: boolean
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { chart, title, songIdOf, tabName } = useCatalog()
+  const { chart, songIdOf, tabName } = useCatalog()
   const [open, setOpen] = useState(false)
 
   const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
@@ -411,17 +248,7 @@ function StepRow({
             <TabChip label={toTab} emphasize />
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {step.to.e < 0 ? (
-              <RandomChip />
-            ) : (
-              <>
-                <Jacket songId={landingId} size={18} className="rounded-[4px]" />
-                <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
-                  {title(landingId)}
-                </span>
-                {landingChart && <ChartBadge chart={landingChart} compact />}
-              </>
-            )}
+            <SongLine songId={landingId} chart={landingChart} full={full} />
           </div>
         </div>
       )
@@ -430,45 +257,26 @@ function StepRow({
     // 降低难度 / 提高难度
     if (step.action === 4 || step.action === 5) {
       return (
-        <>
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Jacket songId={landingId} size={18} className="rounded-[4px]" />
-            <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
-              {title(landingId)}
-            </span>
-          </span>
-          {fromChart && <ChartBadge chart={fromChart} compact />}
-          <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {landingChart && <ChartBadge chart={landingChart} compact hideType={Boolean(fromChart)} />}
-        </>
+        <SongLine
+          songId={landingId}
+          chart={landingChart}
+          fromChart={fromChart}
+          transition="diff"
+          full={full}
+        />
       )
     }
 
     // 切换谱型
     if (step.action === 6) {
       return (
-        <>
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Jacket songId={landingId} size={18} className="rounded-[4px]" />
-            <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
-              {title(landingId)}
-            </span>
-          </span>
-          {fromChart && (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-none font-bold',
-                fromChart.b === 1
-                  ? 'dx-rainbow'
-                  : 'bg-[var(--type-std-bg)] text-[var(--type-std-fg)]',
-              )}
-            >
-              {types[fromChart.b]}
-            </span>
-          )}
-          <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {landingChart && <ChartBadge chart={landingChart} compact />}
-        </>
+        <SongLine
+          songId={landingId}
+          chart={landingChart}
+          fromChart={fromChart}
+          transition="type"
+          full={full}
+        />
       )
     }
 
@@ -479,11 +287,7 @@ function StepRow({
     return (
       <>
         {tabChanged && <TabChip label={toTab} />}
-        <Jacket songId={landingId} size={18} className="rounded-[4px]" />
-        <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
-          {title(landingId)}
-        </span>
-        {landingChart && <ChartBadge chart={landingChart} compact />}
+        <SongLine songId={landingId} chart={landingChart} full={full} />
       </>
     )
   }
@@ -541,11 +345,11 @@ function StepRow({
       </button>
 
       <SmoothCollapse open={open}>
-        <StepTrail step={step} cut={cut} onJumpToPoint={onJumpToPoint} />
+        <StepTrail step={step} cut={cut} full={full} onJumpToPoint={onJumpToPoint} />
       </SmoothCollapse>
     </div>
   )
-}
+})
 
 export const RoutePanel = memo(function RoutePanel({
   className,
@@ -576,6 +380,23 @@ export const RoutePanel = memo(function RoutePanel({
   const [walkOpen, setWalkOpen] = useState(false)
   const [fallbackText, setFallbackText] = useState('')
   const [showBusy, setShowBusy] = useState(false)
+  const [showFull, setShowFull] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('mainavi.routeFull') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleShowFull = () => {
+    setShowFull((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('mainavi.routeFull', next ? '1' : '0')
+      } catch {}
+      return next
+    })
+  }
 
   useEffect(() => {
     if (!isFetching) {
@@ -636,8 +457,8 @@ export const RoutePanel = memo(function RoutePanel({
         </div>
       )}
 
-      {/* Pinned Compact Header — matches PlannerPanel's tonal scale */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)]/45 px-4 py-3.5 sm:px-5">
+      {/* Pinned Compact Header */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)]/45 px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">
             <RouteIcon size={15} strokeWidth={2} className="text-[var(--fg-muted)]" />
@@ -659,6 +480,22 @@ export const RoutePanel = memo(function RoutePanel({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleShowFull}
+            aria-pressed={showFull}
+            title={showFull ? '当前显示完整难度与定数，点击切回精简' : '显示完整难度名称与定数'}
+            className={cn(
+              'inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors',
+              showFull
+                ? 'bg-[var(--accent-soft)] text-[var(--accent-fg)]'
+                : 'bg-[var(--bg-subtle)] text-[var(--fg-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)]',
+            )}
+          >
+            <ListChecks size={13.5} strokeWidth={2} />
+            <span>完整</span>
+          </button>
+
           <Button
             variant="secondary"
             size="sm"
@@ -722,7 +559,7 @@ export const RoutePanel = memo(function RoutePanel({
             showBusy && 'opacity-65',
           )}
         >
-          {/* Internally scrollable step list — zero harsh row dividers */}
+          {/* Internally scrollable step list */}
           {groups.length > 0 ? (
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 pr-1.5 [scrollbar-gutter:stable] sm:p-3 sm:pr-2">
               <div className="space-y-0.5">
@@ -732,6 +569,7 @@ export const RoutePanel = memo(function RoutePanel({
                     step={step}
                     index={idx}
                     cut={routeRules.cut}
+                    full={showFull}
                     onJumpToPoint={onArrive}
                   />
                 ))}
@@ -746,7 +584,7 @@ export const RoutePanel = memo(function RoutePanel({
             </div>
           )}
 
-          {/* Pinned Arrival Card — matches PlannerPanel's rounded-xl bg-subtle/55 song cards */}
+          {/* Pinned Arrival Card */}
           <div className="mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-xl bg-[var(--bg-subtle)]/55 p-3">
             <Jacket songId={landingId} size={46} />
             <div className="min-w-0 flex-1">
@@ -758,7 +596,9 @@ export const RoutePanel = memo(function RoutePanel({
                 {title(landingId)}
               </div>
               <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-                {landingChart && <ChartBadge chart={landingChart} compact showRating />}
+                {landingChart && (
+                  <ChartBadge chart={landingChart} compact={!showFull} showRating />
+                )}
                 {landingId >= 0 && (
                   <span className="hidden truncate sm:inline">{songs[landingId].artist || ''}</span>
                 )}

@@ -1,79 +1,119 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 /**
- * Smooth height + GPU transform/opacity collapse that avoids mobile CSS Grid
- * `0fr -> 1fr` per-frame track re-layout jank, handles mid-flight reversals,
- * and lazily mounts children only while open or closing.
+ * 60fps mobile-friendly collapse:
+ * - Lazily mounts children on first open, then keeps them mounted (display: none when closed)
+ *   so re-expanding has zero DOM mount / image / memo churn.
+ * - Drives outer height + inner GPU opacity/transform directly via DOM styles inside a single
+ *   rAF with zero mid-animation React state updates.
+ * - Uses `contain: layout style` on the inner container so child rows do not re-layout per frame.
  */
 export function SmoothCollapse({ open, children }: { open: boolean; children: ReactNode }) {
-  const [mounted, setMounted] = useState(open)
-  const [visible, setVisible] = useState(open)
+  const [hasOpened, setHasOpened] = useState(open)
   const outerRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
+  const initializedRef = useRef(false)
 
   useEffect(() => {
-    if (open) setMounted(true)
-  }, [open])
+    if (open && !hasOpened) setHasOpened(true)
+  }, [open, hasOpened])
 
   useLayoutEffect(() => {
+    if (!hasOpened) return
     const outer = outerRef.current
     const inner = innerRef.current
     if (!outer || !inner) return
 
     let raf = 0
 
+    if (!initializedRef.current) {
+      initializedRef.current = true
+      if (open) {
+        outer.style.display = 'block'
+        outer.style.height = '0px'
+        inner.style.opacity = '0'
+        inner.style.transform = 'translate3d(0, -4px, 0)'
+        const targetHeight = inner.offsetHeight
+        void outer.offsetHeight
+        raf = requestAnimationFrame(() => {
+          outer.style.transition = 'height 210ms cubic-bezier(0.2, 0, 0, 1)'
+          inner.style.transition =
+            'transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 170ms ease-out'
+          outer.style.height = `${targetHeight}px`
+          inner.style.opacity = '1'
+          inner.style.transform = 'translate3d(0, 0, 0)'
+        })
+      } else {
+        outer.style.display = 'none'
+        outer.style.height = '0px'
+        inner.style.opacity = '0'
+        inner.style.transform = 'translate3d(0, -4px, 0)'
+      }
+      return () => cancelAnimationFrame(raf)
+    }
+
     if (open) {
-      const isFreshMount = !outer.style.height
-      const startHeight = isFreshMount ? 0 : outer.getBoundingClientRect().height
-      const targetHeight = inner.scrollHeight
+      const wasHidden = outer.style.display === 'none'
+      outer.style.display = 'block'
+      const startHeight = wasHidden ? 0 : outer.getBoundingClientRect().height
+      const targetHeight = inner.offsetHeight
       outer.style.transition = 'none'
+      inner.style.transition = 'none'
       outer.style.height = `${startHeight}px`
+      if (wasHidden) {
+        inner.style.opacity = '0'
+        inner.style.transform = 'translate3d(0, -4px, 0)'
+      }
       void outer.offsetHeight
       raf = requestAnimationFrame(() => {
-        outer.style.transition = 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+        outer.style.transition = 'height 210ms cubic-bezier(0.2, 0, 0, 1)'
+        inner.style.transition =
+          'transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 170ms ease-out'
         outer.style.height = `${targetHeight}px`
-        setVisible(true)
+        inner.style.opacity = '1'
+        inner.style.transform = 'translate3d(0, 0, 0)'
       })
-    } else if (mounted) {
-      const currentHeight = outer.getBoundingClientRect().height || inner.scrollHeight
+    } else {
+      const currentHeight = outer.getBoundingClientRect().height || inner.offsetHeight
       outer.style.transition = 'none'
+      inner.style.transition = 'none'
       outer.style.height = `${currentHeight}px`
       void outer.offsetHeight
       raf = requestAnimationFrame(() => {
-        outer.style.transition = 'height 220ms cubic-bezier(0.32, 0.72, 0, 1)'
+        outer.style.transition = 'height 180ms cubic-bezier(0.4, 0, 1, 1)'
+        inner.style.transition = 'transform 150ms ease-in, opacity 130ms ease-in'
         outer.style.height = '0px'
-        setVisible(false)
+        inner.style.opacity = '0'
+        inner.style.transform = 'translate3d(0, -4px, 0)'
       })
     }
 
     return () => cancelAnimationFrame(raf)
-  }, [open, mounted])
+  }, [open, hasOpened])
 
   const handleTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
     if (e.target !== outerRef.current || e.propertyName !== 'height') return
+    const outer = outerRef.current
+    if (!outer) return
     if (open) {
-      if (outerRef.current) outerRef.current.style.height = 'auto'
+      outer.style.height = 'auto'
     } else {
-      setMounted(false)
+      outer.style.display = 'none'
     }
   }
 
-  if (!mounted) return null
+  if (!hasOpened) return null
 
   return (
     <div
       ref={outerRef}
       onTransitionEnd={handleTransitionEnd}
-      style={{ contain: 'layout style paint' }}
-      className="overflow-hidden will-change-[height] motion-reduce:transition-none"
+      className="overflow-hidden motion-reduce:transition-none"
     >
       <div
         ref={innerRef}
-        style={{
-          transform: visible ? 'translate3d(0, 0, 0)' : 'translate3d(0, -6px, 0)',
-          opacity: visible ? 1 : 0,
-        }}
-        className="transition-[transform,opacity] duration-[230ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] motion-reduce:transition-none"
+        style={{ contain: 'layout style' }}
+        className="will-change-[transform,opacity] motion-reduce:transition-none"
       >
         {children}
       </div>
