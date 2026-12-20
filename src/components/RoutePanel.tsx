@@ -356,50 +356,60 @@ function StepRow({
       const onlyFilterChanged = step.from.f !== step.to.f && step.from.s === step.to.s
       const onlySortChanged = step.from.s !== step.to.s && step.from.f === step.to.f
       return (
-        <>
-          {onlyFilterChanged ? (
-            <>
-              <FilterChip f={step.from.f} />
-              <ArrowRight size={11} className="shrink-0 opacity-50" />
-              <FilterChip f={step.to.f} emphasize />
-            </>
-          ) : onlySortChanged ? (
-            <>
-              <SortChip s={step.from.s} />
-              <ArrowRight size={11} className="shrink-0 opacity-50" />
-              <SortChip s={step.to.s} emphasize />
-            </>
-          ) : (
-            <>
-              <ModeChip f={step.from.f} s={step.from.s} />
-              <ArrowRight size={11} className="shrink-0 opacity-50" />
-              <ModeChip f={step.to.f} s={step.to.s} emphasize />
-            </>
+        <div className="flex w-full flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onlyFilterChanged ? (
+              <>
+                <FilterChip f={step.from.f} />
+                <ArrowRight size={11} className="shrink-0 opacity-50" />
+                <FilterChip f={step.to.f} emphasize />
+              </>
+            ) : onlySortChanged ? (
+              <>
+                <SortChip s={step.from.s} />
+                <ArrowRight size={11} className="shrink-0 opacity-50" />
+                <SortChip s={step.to.s} emphasize />
+              </>
+            ) : (
+              <>
+                <ModeChip f={step.from.f} s={step.from.s} />
+                <ArrowRight size={11} className="shrink-0 opacity-50" />
+                <ModeChip f={step.to.f} s={step.to.s} emphasize />
+              </>
+            )}
+          </div>
+          {step.to.e < 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <RandomChip tab={toTab} />
+            </div>
           )}
-          {step.to.e < 0 && <RandomChip tab={toTab} />}
-        </>
+        </div>
       )
     }
 
     // 上一分类 / 下一分类
     if (step.action === 2 || step.action === 3) {
       return (
-        <>
-          <TabChip label={fromTab} />
-          <ArrowRight size={11} className="shrink-0 opacity-50" />
-          <TabChip label={toTab} emphasize />
-          {step.to.e < 0 ? (
-            <RandomChip />
-          ) : (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Jacket songId={landingId} size={18} className="rounded-[4px]" />
-              <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
-                {title(landingId)}
-              </span>
-              {landingChart && <ChartBadge chart={landingChart} compact />}
-            </span>
-          )}
-        </>
+        <div className="flex w-full flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <TabChip label={fromTab} />
+            <ArrowRight size={11} className="shrink-0 opacity-50" />
+            <TabChip label={toTab} emphasize />
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {step.to.e < 0 ? (
+              <RandomChip />
+            ) : (
+              <>
+                <Jacket songId={landingId} size={18} className="rounded-[4px]" />
+                <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
+                  {title(landingId)}
+                </span>
+                {landingChart && <ChartBadge chart={landingChart} compact />}
+              </>
+            )}
+          </div>
+        </div>
       )
     }
 
