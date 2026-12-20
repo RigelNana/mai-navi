@@ -6,6 +6,7 @@ import type { AliasState } from '@/lib/aliases'
 import { DEFAULT_RULES, useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { ModalDialog } from './ui/dialog'
+import { SmoothCollapse } from './ui/collapse'
 import { Switch } from './ui/switch'
 import { SelectField, type SelectOption } from './ui/select'
 import { Button } from './ui/button'
@@ -207,9 +208,8 @@ export function SettingsModal({
           />
         </button>
 
-        <div className="accordion-content" data-open={advancedOpen}>
-          <div className="accordion-inner">
-            <div className="mt-2 space-y-3 rounded-xl bg-[var(--bg-subtle)]/65 p-3.5 text-xs">
+        <SmoothCollapse open={advancedOpen}>
+          <div className="mt-2 space-y-3 rounded-xl bg-[var(--bg-subtle)]/65 p-3.5 text-xs">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-medium text-[var(--fg-primary)]">指定曲库快照</span>
                 <SelectField
@@ -261,10 +261,9 @@ export function SettingsModal({
                     OTOGE DB <ExternalLink size={11} />
                   </a>
                 </div>
-              </div>
             </div>
           </div>
-        </div>
+        </SmoothCollapse>
       </div>
     </ModalDialog>
   )

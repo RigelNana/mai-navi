@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
 import { Jacket } from './ui/jacket'
 import { ChartBadge } from './ui/chart-badge'
+import { SmoothCollapse } from './ui/collapse'
 import { ModalDialog } from './ui/dialog'
 import { WalkthroughModal } from './WalkthroughModal'
 
@@ -58,6 +59,73 @@ function MenuSequence({ keys }: { keys: string[] }) {
   )
 }
 
+function StepTrail({
+  step,
+  cut,
+  onJumpToPoint,
+}: {
+  step: RouteStepGroup
+  cut: string
+  onJumpToPoint: (pt: Point) => void
+}) {
+  const { catalog, songIdOf, tabName, modeLabel, describePoint } = useCatalog()
+
+  const trailPositions = useMemo(() => {
+    const orderCache = new Map<string, number[][]>()
+    return step.trail.map((pt) => {
+      const key = `${pt.f}-${pt.s}-${pt.r}`
+      let groups = orderCache.get(key)
+      if (!groups) {
+        groups = oneOrder(catalog, pt.f, pt.s, pt.r, cut)
+        orderCache.set(key, groups)
+      }
+      const tabIdx = tOf(catalog, pt)
+      const list = groups[tabIdx] ?? []
+      if (pt.e < 0) return list.length + 1
+      const pos = list.indexOf(pt.e)
+      return pos >= 0 ? pos + 1 : null
+    })
+  }, [step.trail, catalog, cut])
+
+  return (
+    <div className="pr-3 pb-2.5 pl-[56px] text-xs">
+      <div className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--fg-muted)]">
+        <span>
+          {modeLabel(step.from)} · {tabName(step.from)}
+        </span>
+        <ArrowRight size={11} />
+        <span className="text-[var(--fg-secondary)]">
+          {modeLabel(step.to)} · {tabName(step.to)}
+        </span>
+      </div>
+      <div className="space-y-0.5">
+        {step.trail.map((pt, idx) => {
+          const pos = trailPositions[idx]
+          return (
+            <div
+              key={idx}
+              className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
+            >
+              <Jacket songId={songIdOf(pt)} size={24} className="rounded-md" />
+              <span className="min-w-0 flex-1 truncate">{describePoint(pt)}</span>
+              {pos != null && (
+                <span className="tnum shrink-0 text-[11px] text-[var(--fg-muted)]">#{pos}</span>
+              )}
+              <button
+                type="button"
+                onClick={() => onJumpToPoint(pt)}
+                className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-soft)]"
+              >
+                停在这
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function StepRow({
   step,
   index,
@@ -69,7 +137,7 @@ function StepRow({
   cut: string
   onJumpToPoint: (pt: Point) => void
 }) {
-  const { catalog, chart, title, songIdOf, tabName, modeLabel, describePoint } = useCatalog()
+  const { chart, title, songIdOf, tabName, modeLabel } = useCatalog()
   const [open, setOpen] = useState(false)
 
   const Icon = OP_ICONS[step.action] ?? SlidersHorizontal
@@ -81,17 +149,6 @@ function StepRow({
       : step.to.e < 0
         ? `${tabName(step.to)} · RANDOM`
         : title(landingId)
-
-  const trailPositions = useMemo(() => {
-    if (!open) return []
-    return step.trail.map((pt) => {
-      const tabIdx = tOf(catalog, pt)
-      const list = oneOrder(catalog, pt.f, pt.s, pt.r, cut)[tabIdx] ?? []
-      if (pt.e < 0) return list.length + 1
-      const pos = list.indexOf(pt.e)
-      return pos >= 0 ? pos + 1 : null
-    })
-  }, [open, step.trail, catalog, cut])
 
   return (
     <div>
@@ -141,47 +198,9 @@ function StepRow({
         </div>
       </button>
 
-      <div className="accordion-content" data-open={open}>
-        <div className="accordion-inner">
-          <div className="pr-3 pb-2.5 pl-[56px] text-xs">
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--fg-muted)]">
-              <span>
-                {modeLabel(step.from)} · {tabName(step.from)}
-              </span>
-              <ArrowRight size={11} />
-              <span className="text-[var(--fg-secondary)]">
-                {modeLabel(step.to)} · {tabName(step.to)}
-              </span>
-            </div>
-            <div className="space-y-0.5">
-              {step.trail.map((pt, idx) => {
-                const pos = trailPositions[idx]
-                return (
-                  <div
-                    key={idx}
-                    className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/75"
-                  >
-                    <Jacket songId={songIdOf(pt)} size={24} className="rounded-md" />
-                    <span className="min-w-0 flex-1 truncate">{describePoint(pt)}</span>
-                    {pos != null && (
-                      <span className="tnum shrink-0 text-[11px] text-[var(--fg-muted)]">
-                        #{pos}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onJumpToPoint(pt)}
-                      className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-soft)]"
-                    >
-                      停在这
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
+      <SmoothCollapse open={open}>
+        <StepTrail step={step} cut={cut} onJumpToPoint={onJumpToPoint} />
+      </SmoothCollapse>
     </div>
   )
 }
