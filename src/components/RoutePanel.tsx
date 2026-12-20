@@ -201,8 +201,8 @@ function StepTrail({
   }, [step.trail, catalog, cut])
 
   return (
-    <div className="pr-3 pb-2.5 pl-[56px] text-xs">
-      <div className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--fg-muted)]">
+    <div className="pt-2.5 pr-3 pb-3 pl-[56px] text-xs">
+      <div className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[11px] text-[var(--fg-muted)]">
         <ModeChip f={step.from.f} s={step.from.s} />
         <span>{tabName(step.from)}</span>
         <ArrowRight size={11} className="opacity-50" />
