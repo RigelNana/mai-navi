@@ -16,6 +16,7 @@ import {
   History,
   LayoutGrid,
   ListMusic,
+  LocateFixed,
   Minus,
   Navigation,
   Plus,
@@ -172,10 +173,10 @@ function MenuSequence({ keys }: { keys: string[] }) {
     else grouped.push({ key, count: 1 })
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1">
+    <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[var(--border-subtle)]/45 pt-2">
       {grouped.map((item, idx) => (
         <span key={idx} className="inline-flex items-center gap-1">
-          {idx > 0 && <ChevronRight size={11} className="text-[var(--fg-muted)] opacity-45" />}
+          {idx > 0 && <ChevronRight size={11} className="text-[var(--fg-muted)] opacity-40" />}
           <MenuKeyChip label={item.key} count={item.count} />
         </span>
       ))}
@@ -236,9 +237,11 @@ function StepTrail({
               <button
                 type="button"
                 onClick={() => onJumpToPoint(pt)}
-                className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-soft)]"
+                title="停在这里，设为起点"
+                aria-label={`停在 ${describePoint(pt)}，设为起点`}
+                className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
               >
-                停在这
+                <LocateFixed size={13} strokeWidth={2} />
               </button>
             </div>
           )
