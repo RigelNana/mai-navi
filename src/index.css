@@ -210,10 +210,10 @@
   }
 }
 
-/* Hidden-style overlay scrollbar: zero up/down triangle arrows, fades in subtly on hover */
+/* Slim non-shifting scrollbar: zero up/down arrows, transparent track, crisp thumb */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-button {
@@ -233,11 +233,11 @@
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--fg-muted) 32%, transparent);
+  background-color: var(--border-strong);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--fg-muted) 56%, transparent);
+  background-color: var(--fg-muted);
 }
 
 /* Atomic theme flip — prevents buttons/selects lagging behind canvas */

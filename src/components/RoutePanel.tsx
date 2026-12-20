@@ -277,12 +277,13 @@ function StepTrail({
   return (
     <div className="pt-2.5 pr-3 pb-3 pl-[56px] text-xs">
       {modeChanged ? (
-        <div className="mb-2 flex flex-col gap-1 text-[11px] text-[var(--fg-muted)]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ModeChip f={step.from.f} s={step.from.s} tab={fromTab} />
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ArrowRight size={11} className="shrink-0 opacity-50" />
+        <div className="mb-2 flex flex-col items-start gap-1 text-[11px] text-[var(--fg-muted)]">
+          <ModeChip f={step.from.f} s={step.from.s} tab={fromTab} />
+          <div className="relative flex max-w-full items-center">
+            <ArrowRight
+              size={11}
+              className="pointer-events-none absolute -left-4 shrink-0 opacity-50"
+            />
             <ModeChip f={step.to.f} s={step.to.s} tab={toTab} emphasize />
           </div>
         </div>
@@ -719,7 +720,7 @@ export const RoutePanel = memo(function RoutePanel({
         >
           {/* Internally scrollable step list — zero harsh row dividers */}
           {groups.length > 0 ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-2.5 sm:p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 pr-1.5 [scrollbar-gutter:stable] sm:p-3 sm:pr-2">
               <div className="space-y-0.5">
                 {groups.map((step, idx) => (
                   <StepRow
