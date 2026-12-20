@@ -16,10 +16,9 @@ import {
   Type,
 } from 'lucide-react'
 import { types, type Chart } from '@/model'
-import { useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
-import { Jacket } from './ui/jacket'
 import { ChartBadge } from './ui/chart-badge'
+import { SongItem } from './ui/song-item'
 
 const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
 const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
@@ -148,44 +147,54 @@ export function SongLine({
   jacketSize?: number
   titleClassName?: string
 }) {
-  const { title } = useCatalog()
-
   if (songId < 0) {
-    return <RandomChip tab={randomTab} />
+    return <SongItem songId={songId} randomTab={randomTab} />
   }
 
-  return (
-    <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-      <span className="inline-flex min-w-0 items-center gap-1.5">
-        <Jacket
+  // Full mode on diff/type transitions: show complete SongItem (jacket + title + DX/STD + full diff & rating) on BOTH sides
+  if (full && (transition === 'diff' || transition === 'type')) {
+    return (
+      <div className="flex w-full flex-col items-start gap-1.5">
+        <SongItem
           songId={songId}
-          size={jacketSize}
-          className={jacketSize >= 22 ? 'rounded-md' : 'rounded-[4px]'}
+          chart={fromChart}
+          full
+          jacketSize={jacketSize}
+          titleClassName={titleClassName}
         />
-        <span
-          className={cn(
-            'min-w-0 truncate font-medium text-[var(--fg-secondary)]',
-            titleClassName,
-          )}
-        >
-          {title(songId)}
-        </span>
-      </span>
-
-      {transition === 'diff' ? (
-        <span className="inline-flex shrink-0 items-center gap-1">
-          {fromChart && <ChartBadge chart={fromChart} compact={!full} showRating={full} />}
+        <div className="flex min-w-0 max-w-full items-center gap-1.5">
           <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {chart && (
-            <ChartBadge
-              chart={chart}
-              compact={!full}
-              showRating={full}
-              hideType={Boolean(fromChart)}
-            />
-          )}
-        </span>
-      ) : transition === 'type' ? (
+          <SongItem
+            songId={songId}
+            chart={chart}
+            full
+            jacketSize={jacketSize}
+            titleClassName={titleClassName}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (transition === 'diff') {
+    return (
+      <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
+        <SongItem
+          songId={songId}
+          chart={fromChart}
+          jacketSize={jacketSize}
+          titleClassName={titleClassName}
+        />
+        <ArrowRight size={11} className="shrink-0 opacity-50" />
+        {chart && <ChartBadge chart={chart} compact hideType={Boolean(fromChart)} />}
+      </span>
+    )
+  }
+
+  if (transition === 'type') {
+    return (
+      <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
+        <SongItem songId={songId} jacketSize={jacketSize} titleClassName={titleClassName} />
         <span className="inline-flex shrink-0 items-center gap-1">
           {fromChart && (
             <span
@@ -200,12 +209,20 @@ export function SongLine({
             </span>
           )}
           <ArrowRight size={11} className="shrink-0 opacity-50" />
-          {chart && <ChartBadge chart={chart} compact={!full} showRating={full} />}
+          {chart && <ChartBadge chart={chart} compact />}
         </span>
-      ) : (
-        chart && <ChartBadge chart={chart} compact={!full} showRating={full} />
-      )}
-    </span>
+      </span>
+    )
+  }
+
+  return (
+    <SongItem
+      songId={songId}
+      chart={chart}
+      full={full}
+      jacketSize={jacketSize}
+      titleClassName={titleClassName}
+    />
   )
 }
 

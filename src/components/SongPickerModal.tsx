@@ -68,6 +68,7 @@ export function SongPickerModal({
   )
 
   const items: { id: number; match?: SearchMatch }[] = useMemo(() => {
+    if (!open) return []
     const trimmed = query.trim()
     if (trimmed) {
       return search(trimmed, cut).map((m) => ({ id: m.id, match: m }))
@@ -75,7 +76,7 @@ export function SongPickerModal({
     if (scope === 'recent') return recentSongs.map((id) => ({ id }))
     const combined = [...new Set([...recentSongs.slice(0, 6), ...allSongs])]
     return combined.map((id) => ({ id }))
-  }, [query, scope, search, cut, recentSongs, allSongs])
+  }, [open, query, scope, search, cut, recentSongs, allSongs])
 
   const clampedIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : -1
 
@@ -92,7 +93,10 @@ export function SongPickerModal({
   }, [open, scrollEl, virtualizer])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      inputRef.current?.blur()
+      return
+    }
     setQuery('')
     setScope('all')
     setActiveIndex(0)
@@ -171,7 +175,7 @@ export function SongPickerModal({
             onKeyDown={handleKeyDown}
             aria-label="搜索歌曲"
             placeholder="曲名、曲师、别名（如白潘）、罗马音、ID 或等级"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:outline-none sm:text-sm"
+            className="min-w-0 flex-1 bg-transparent text-[16px] text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:outline-none sm:text-sm"
           />
           {query && (
             <button

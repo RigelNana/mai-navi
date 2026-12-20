@@ -152,8 +152,12 @@ export const PlannerPanel = memo(function PlannerPanel({
   useLayoutEffect(() => {
     const measure = () => {
       const btn = goalDiffBtnRefs.current[goalActiveSlot]
-      if (!btn) return
-      setGoalDiffRect({ left: btn.offsetLeft, width: btn.offsetWidth })
+      if (!btn || btn.offsetWidth === 0) return
+      const left = btn.offsetLeft
+      const width = btn.offsetWidth
+      setGoalDiffRect((prev) =>
+        prev && prev.left === left && prev.width === width ? prev : { left, width },
+      )
     }
     measure()
     if (!diffAnimate) {
