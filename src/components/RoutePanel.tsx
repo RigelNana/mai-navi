@@ -678,7 +678,7 @@ export const RoutePanel = memo(function RoutePanel({
             onClick={() => setWalkOpen(true)}
           >
             <Navigation size={14} />
-            <span>{route && groups.length === 0 ? '已到达' : '开始引导'}</span>
+            <span>{route && groups.length === 0 ? '已到达' : '开始'}</span>
           </Button>
         </div>
       </div>
