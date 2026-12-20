@@ -23,7 +23,8 @@ export function SmoothCollapse({ open, children }: { open: boolean; children: Re
     let raf = 0
 
     if (open) {
-      const startHeight = outer.getBoundingClientRect().height
+      const isFreshMount = !outer.style.height
+      const startHeight = isFreshMount ? 0 : outer.getBoundingClientRect().height
       const targetHeight = inner.scrollHeight
       outer.style.transition = 'none'
       outer.style.height = `${startHeight}px`
