@@ -6,8 +6,10 @@ import { Jacket } from './jacket'
 import { ChartBadge } from './chart-badge'
 
 /**
- * Reusable song display unit: `[Jacket] Title [ChartBadge]` (or `RANDOM` chip when songId < 0).
- * Used consistently across route steps, expanded trails, and full-detail transitions.
+ * Reusable song display unit:
+ * - Line 1: `[Jacket] Title`
+ * - Line 2: `[DX/STD] [Difficulty Lv (· ds)]`
+ * (or a single `RANDOM` chip when songId < 0).
  */
 export function SongItem({
   songId,
@@ -45,8 +47,8 @@ export function SongItem({
   }
 
   return (
-    <span className={cn('inline-flex min-w-0 flex-wrap items-center gap-1.5', className)}>
-      <span className="inline-flex min-w-0 items-center gap-1.5">
+    <div className={cn('flex min-w-0 flex-col items-start gap-1', className)}>
+      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
         <Jacket
           songId={songId}
           size={jacketSize}
@@ -64,6 +66,6 @@ export function SongItem({
       {chart && (
         <ChartBadge chart={chart} compact={!full} showRating={full} hideType={hideType} />
       )}
-    </span>
+    </div>
   )
 }
