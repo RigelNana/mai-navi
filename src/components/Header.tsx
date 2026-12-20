@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type MouseEvent } from 'react'
 import { Moon, Settings2, Sun } from 'lucide-react'
 import { CN } from '@/profiles'
 import type { ThemeMode } from '@/lib/theme'
@@ -62,7 +62,7 @@ export const Header = memo(function Header({
   cut: string
   onChangeRegion: (cut: string) => void
   themeMode: ThemeMode
-  onToggleTheme: () => void
+  onToggleTheme: (e: MouseEvent<HTMLButtonElement>) => void
   onOpenSettings: () => void
 }) {
   const isCN = cut === CN
@@ -98,11 +98,22 @@ export const Header = memo(function Header({
             onClick={onToggleTheme}
             aria-label={isDark ? '切换为日间模式' : '切换为夜间模式'}
             title={isDark ? '切换为日间模式' : '切换为夜间模式'}
-            className="inline-flex size-8.5 items-center justify-center rounded-lg text-[var(--fg-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
+            className="relative inline-flex size-8.5 items-center justify-center rounded-lg text-[var(--fg-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)] active:scale-95"
           >
-            <span key={themeMode} className="anim-icon-pop inline-flex">
-              {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
-            </span>
+            <Sun
+              size={16}
+              strokeWidth={2}
+              className={`absolute transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDark ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-90 opacity-0'
+              }`}
+            />
+            <Moon
+              size={16}
+              strokeWidth={2}
+              className={`absolute transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDark ? 'scale-50 rotate-90 opacity-0' : 'scale-100 rotate-0 opacity-100'
+              }`}
+            />
           </button>
 
           <button

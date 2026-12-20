@@ -179,6 +179,14 @@ function Workspace({
   const [pickerMode, setPickerMode] = useState<'start' | 'goal'>('start')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mobileView, setMobileView] = useState<'planner' | 'route'>('planner')
+  const [mobileSwitched, setMobileSwitched] = useState(false)
+  const switchMobileView = useCallback((next: 'planner' | 'route') => {
+    setMobileView((prev) => {
+      if (prev === next) return prev
+      setMobileSwitched(true)
+      return next
+    })
+  }, [])
   const [recent, setRecent] = usePersistedState<number[]>('recent', [])
   const [onlineJackets, setOnlineJackets] = usePersistedState<boolean>('jackets', true)
   const [toast, setToast] = useState<ToastMessage | null>(null)
@@ -365,7 +373,8 @@ function Workspace({
               className={cn(
                 mobileView === 'route'
                   ? 'hidden lg:block'
-                  : 'anim-fade min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-visible',
+                  : 'min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-visible',
+                mobileView === 'planner' && mobileSwitched && 'anim-page-left lg:animate-none',
               )}
             >
               <PlannerPanel
@@ -384,7 +393,8 @@ function Workspace({
             <div
               className={cn(
                 'min-w-0 lg:relative lg:block lg:min-h-0',
-                mobileView === 'planner' ? 'hidden' : 'anim-fade flex min-h-0 flex-1 flex-col',
+                mobileView === 'planner' ? 'hidden' : 'flex min-h-0 flex-1 flex-col',
+                mobileView === 'route' && mobileSwitched && 'anim-page-right lg:animate-none',
               )}
             >
               <RoutePanel
@@ -398,7 +408,7 @@ function Workspace({
                 onArrive={(pt) => {
                   const prev = start
                   setStart(pt)
-                  setMobileView('planner')
+                  switchMobileView('planner')
                   pushToast(`已更新起点为《${title(songIdOf(pt))}》`, () => setStart(prev))
                 }}
                 onResetFilters={() => applyRules({ ...DEFAULT_RULES, cut: rules.cut })}
@@ -426,7 +436,7 @@ function Workspace({
 
             <button
               type="button"
-              onClick={() => setMobileView('planner')}
+              onClick={() => switchMobileView('planner')}
               aria-current={mobileView === 'planner' ? 'page' : undefined}
               className={cn(
                 'relative z-10 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
@@ -443,7 +453,7 @@ function Workspace({
 
             <button
               type="button"
-              onClick={() => setMobileView('route')}
+              onClick={() => switchMobileView('route')}
               aria-current={mobileView === 'route' ? 'page' : undefined}
               className={cn(
                 'relative z-10 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
