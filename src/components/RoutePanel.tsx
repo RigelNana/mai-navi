@@ -80,10 +80,8 @@ function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] leading-none',
-        emphasize
-          ? 'bg-[var(--bg-subtle)] font-semibold text-[var(--fg-primary)]'
-          : 'text-[var(--fg-muted)]',
+        'inline-flex items-center gap-1 rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
+        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
       )}
     >
       <FIcon size={11} strokeWidth={1.9} className="shrink-0 opacity-75" />
@@ -97,9 +95,22 @@ function ModeChip({ f, s, emphasize = false }: { f: number; s: number; emphasize
 
 function RandomChip({ tab }: { tab?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-fg)]">
-      <Shuffle size={11} strokeWidth={2} className="shrink-0" />
+    <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--accent-fg)]">
+      <Shuffle size={10.5} strokeWidth={2} className="shrink-0" />
       {tab ? <span>{tab} · RANDOM</span> : <span>RANDOM</span>}
+    </span>
+  )
+}
+
+function TabChip({ label, emphasize = false }: { label: string; emphasize?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none',
+        emphasize ? 'font-semibold text-[var(--fg-primary)]' : 'font-medium text-[var(--fg-secondary)]',
+      )}
+    >
+      {label}
     </span>
   )
 }
@@ -216,10 +227,10 @@ function StepTrail({
     <div className="pt-2.5 pr-3 pb-3 pl-[56px] text-xs">
       <div className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[11px] text-[var(--fg-muted)]">
         <ModeChip f={step.from.f} s={step.from.s} />
-        <span>{tabName(step.from)}</span>
+        <TabChip label={tabName(step.from)} />
         <ArrowRight size={11} className="opacity-50" />
         <ModeChip f={step.to.f} s={step.to.s} emphasize />
-        <span className="font-medium text-[var(--fg-secondary)]">{tabName(step.to)}</span>
+        <TabChip label={tabName(step.to)} emphasize />
       </div>
       <div className="space-y-0.5">
         {step.trail.map((pt, idx) => {
@@ -290,11 +301,9 @@ function StepRow({
     if (step.action === 2 || step.action === 3) {
       return (
         <>
-          <span className="text-[var(--fg-muted)]">{fromTab}</span>
+          <TabChip label={fromTab} />
           <ArrowRight size={11} className="shrink-0 opacity-50" />
-          <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--fg-primary)]">
-            {toTab}
-          </span>
+          <TabChip label={toTab} emphasize />
           {step.to.e < 0 ? (
             <RandomChip />
           ) : (
@@ -360,11 +369,7 @@ function StepRow({
     }
     return (
       <>
-        {tabChanged && (
-          <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--fg-secondary)]">
-            {toTab}
-          </span>
-        )}
+        {tabChanged && <TabChip label={toTab} />}
         <Jacket songId={landingId} size={18} className="rounded-[4px]" />
         <span className="min-w-0 truncate font-medium text-[var(--fg-secondary)]">
           {title(landingId)}

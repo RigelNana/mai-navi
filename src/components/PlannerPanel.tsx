@@ -29,12 +29,12 @@ const FILTER_ICONS = [LayoutGrid, Type, BarChart3, History, ListMusic] as const
 const SORT_ICONS = [ArrowDownAZ, Signal, Calendar, Activity] as const
 
 const DIFF_PILL_BG = [
-  'diff-grad-0 shadow-2xs',
-  'diff-grad-1 shadow-2xs',
-  'diff-grad-2 shadow-2xs',
-  'diff-grad-3 shadow-2xs',
-  // Re:MASTER: unmistakable maimai pearlescent purple-on-white (紫白)
-  'diff-grad-4 ring-[1.5px] ring-inset ring-[var(--diff-4-border)] shadow-[0_1px_6px_rgb(168_85_247/0.2)]',
+  'bg-[var(--diff-0-solid)] shadow-2xs',
+  'bg-[var(--diff-1-solid)] shadow-2xs',
+  'bg-[var(--diff-2-solid)] shadow-2xs',
+  'bg-[var(--diff-3-solid)] shadow-2xs',
+  // Re:MASTER: unmistakable maimai purple-on-white (紫白)
+  'bg-[var(--diff-4-solid)] ring-[1.5px] ring-inset ring-[var(--diff-4-border)] shadow-[0_1px_6px_rgb(168_85_247/0.2)]',
 ] as const
 
 const FILTER_OPTIONS: SegmentedOption<string>[] = FILTER_SHORT.map((label, idx) => {
@@ -276,21 +276,24 @@ export const PlannerPanel = memo(function PlannerPanel({
             <div className="truncate text-[15px] font-semibold tracking-[-0.015em] text-[var(--fg-primary)] transition-colors group-hover:text-[var(--accent-fg)]">
               {title(startSongId)}
             </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
               {startIsRandom ? (
                 <span className="truncate">{tabName(start)} · 组尾</span>
               ) : (
                 <>
                   <span className="min-w-0 truncate">{songs[startSongId].artist || '—'}</span>
-                  <span className="shrink-0 opacity-45">·</span>
-                  <span className="shrink-0">{T[3][songs[startSongId].v]}</span>
+                  <span className="inline-flex shrink-0 items-center rounded-[5px] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-[var(--fg-secondary)]">
+                    {T[3][songs[startSongId].v]}
+                  </span>
                 </>
               )}
             </div>
             {!startIsRandom && (
-              <div className="mt-1.5 flex h-[18px] flex-nowrap items-center gap-1.5 overflow-hidden text-[11px] text-[var(--fg-muted)]">
+              <div className="mt-1.5 flex h-[18px] flex-nowrap items-center gap-1 overflow-hidden text-[11px] text-[var(--fg-muted)]">
                 {startChart && <ChartBadge chart={startChart} compact showRating />}
-                <span className="tnum shrink-0">{songs[startSongId].bpm} BPM</span>
+                <span className="tnum inline-flex shrink-0 items-center rounded-[5px] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-[var(--fg-secondary)]">
+                  {songs[startSongId].bpm} BPM
+                </span>
               </div>
             )}
           </div>
@@ -418,19 +421,21 @@ export const PlannerPanel = memo(function PlannerPanel({
             <div className="truncate text-[15px] font-semibold tracking-[-0.015em] text-[var(--fg-primary)] transition-colors group-hover:text-[var(--accent-fg)]">
               {title(goal.i)}
             </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
               <span className="min-w-0 truncate">{songs[goal.i].artist || '—'}</span>
-              <span className="shrink-0 opacity-45">·</span>
-              <span className="shrink-0">{T[3][songs[goal.i].v]}</span>
+              <span className="inline-flex shrink-0 items-center rounded-[5px] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-[var(--fg-secondary)]">
+                {T[3][songs[goal.i].v]}
+              </span>
             </div>
-            <div className="mt-1.5 flex h-[18px] flex-nowrap items-center gap-1.5 overflow-hidden text-[11px] text-[var(--fg-muted)]">
+            <div className="mt-1.5 flex h-[18px] flex-nowrap items-center gap-1 overflow-hidden text-[11px] text-[var(--fg-muted)]">
               {displayGoalChart && <ChartBadge chart={displayGoalChart} compact showRating />}
-              <span className="tnum shrink-0">{songs[goal.i].bpm} BPM</span>
+              <span className="tnum inline-flex shrink-0 items-center rounded-[5px] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-[var(--fg-secondary)]">
+                {songs[goal.i].bpm} BPM
+              </span>
               {!displayGoalChart && (
-                <>
-                  <span className="shrink-0 opacity-45">·</span>
-                  <span className="min-w-0 truncate">{T[0][songs[goal.i].g]}</span>
-                </>
+                <span className="inline-flex min-w-0 items-center truncate rounded-[5px] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-[var(--fg-secondary)]">
+                  {T[0][songs[goal.i].g]}
+                </span>
               )}
             </div>
           </div>
