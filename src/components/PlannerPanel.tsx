@@ -91,6 +91,12 @@ export const PlannerPanel = memo(function PlannerPanel({
   const { catalog, songs, cs, T, views, chartsBySong, songIdOf, chart, tabName, title } = useCatalog()
   const [swappedTick, setSwappedTick] = useState(0)
   const [diffAnimate, setDiffAnimate] = useState(false)
+  const [originDragDiff, setOriginDragDiff] = useState<number | null>(null)
+  const [goalDragSlot, setGoalDragSlot] = useState<number | null>(null)
+  const originRailRef = useRef<HTMLDivElement>(null)
+  const originDraggingRef = useRef(false)
+  const goalDraggingRef = useRef(false)
+  const goalMovedRef = useRef(false)
 
   // Goal difficulty variable-width rail (44px "不限" + 5 equal columns)
   const goalDiffRailRef = useRef<HTMLDivElement>(null)
@@ -104,6 +110,7 @@ export const PlannerPanel = memo(function PlannerPanel({
   const startDiff = r >> 1
   const startPref = r % 2
   const effectiveOriginDiff = startChart ? startChart.d : startDiff
+  const shownOriginDiff = originDragDiff ?? effectiveOriginDiff
 
   const goalCharts = chartsBySong[goal.i] ?? []
 
@@ -148,10 +155,60 @@ export const PlannerPanel = memo(function PlannerPanel({
   )
 
   const goalActiveSlot = goal.d + 1 // 0 = 不限, 1..5 = BAS..Re:M
+  const shownGoalSlot = goalDragSlot ?? goalActiveSlot
+  const shownGoalDiff = shownGoalSlot - 1
+
+  const originDiffEnabled = (d: number) => {
+    if (startIsRandom) return false
+    const viewIdx = views[d * 2 + startPref]?.[startSongId] ?? -1
+    const viewChart = viewIdx >= 0 ? cs[viewIdx] : undefined
+    return Boolean(viewChart && viewChart.d === d)
+  }
+
+  const resolveOriginSlot = (clientX: number): number | null => {
+    const el = originRailRef.current
+    if (!el) return null
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0) return null
+    const raw = Math.max(0, Math.min(4, Math.floor(((clientX - rect.left) / rect.width) * 5)))
+    if (originDiffEnabled(raw)) return raw
+    for (let delta = 1; delta <= 4; delta++) {
+      if (raw - delta >= 0 && originDiffEnabled(raw - delta)) return raw - delta
+      if (raw + delta <= 4 && originDiffEnabled(raw + delta)) return raw + delta
+    }
+    return null
+  }
+
+  const goalSlotEnabled = (slot: number) => {
+    if (slot === 0) return true
+    return Boolean(findGoalChart(slot - 1))
+  }
+
+  const resolveGoalSlot = (clientX: number): number | null => {
+    const btns = goalDiffBtnRefs.current
+    let raw = 0
+    for (let i = 0; i < 6; i++) {
+      const btn = btns[i]
+      if (!btn) continue
+      const rect = btn.getBoundingClientRect()
+      if (clientX < rect.left) {
+        raw = Math.max(0, i - 1)
+        break
+      }
+      raw = i
+      if (clientX <= rect.right) break
+    }
+    if (goalSlotEnabled(raw)) return raw
+    for (let delta = 1; delta <= 5; delta++) {
+      if (raw - delta >= 0 && goalSlotEnabled(raw - delta)) return raw - delta
+      if (raw + delta <= 5 && goalSlotEnabled(raw + delta)) return raw + delta
+    }
+    return null
+  }
 
   useLayoutEffect(() => {
     const measure = () => {
-      const btn = goalDiffBtnRefs.current[goalActiveSlot]
+      const btn = goalDiffBtnRefs.current[shownGoalSlot]
       if (!btn || btn.offsetWidth === 0) return
       const left = btn.offsetLeft
       const width = btn.offsetWidth
@@ -176,7 +233,7 @@ export const PlannerPanel = memo(function PlannerPanel({
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [goalActiveSlot, diffAnimate])
+  }, [shownGoalSlot, diffAnimate])
 
   const randomTabOptions = useMemo<SelectOption[]>(
     () =>
@@ -319,9 +376,39 @@ export const PlannerPanel = memo(function PlannerPanel({
             />
           ) : (
             <div
+              ref={originRailRef}
               role="group"
               aria-label="起点难度"
-              className="diff-rail-bg relative grid grid-cols-5 rounded-xl p-[3px]"
+              onPointerDown={(e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return
+                const slot = resolveOriginSlot(e.clientX)
+                if (slot == null) return
+                originDraggingRef.current = true
+                e.currentTarget.setPointerCapture(e.pointerId)
+                setOriginDragDiff(slot)
+              }}
+              onPointerMove={(e) => {
+                if (!originDraggingRef.current) return
+                const slot = resolveOriginSlot(e.clientX)
+                if (slot != null) setOriginDragDiff((prev) => (prev === slot ? prev : slot))
+              }}
+              onPointerUp={(e) => {
+                if (!originDraggingRef.current) return
+                originDraggingRef.current = false
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+                const finalSlot = resolveOriginSlot(e.clientX) ?? originDragDiff
+                setOriginDragDiff(null)
+                if (finalSlot != null && finalSlot !== effectiveOriginDiff) {
+                  onUpdateMachine(f, s, finalSlot * 2 + startPref)
+                }
+              }}
+              onPointerCancel={() => {
+                originDraggingRef.current = false
+                setOriginDragDiff(null)
+              }}
+              className="diff-rail-bg relative grid touch-none grid-cols-5 rounded-xl p-[3px] select-none"
             >
               {/* Pure GPU-composited sliding difficulty capsule */}
               <span
@@ -331,13 +418,13 @@ export const PlannerPanel = memo(function PlannerPanel({
                   bottom: 3,
                   left: 3,
                   width: 'calc((100% - 6px) / 5)',
-                  transform: `translate3d(${effectiveOriginDiff * 100}%, 0, 0)`,
+                  transform: `translate3d(${shownOriginDiff * 100}%, 0, 0)`,
                 }}
                 className={cn(
                   'pointer-events-none absolute rounded-[9px] will-change-transform motion-reduce:transition-none',
                   diffAnimate &&
-                    'transition-[transform,background-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
-                  DIFF_PILL_BG[effectiveOriginDiff],
+                    'transition-[transform,background-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
+                  DIFF_PILL_BG[shownOriginDiff],
                 )}
               />
 
@@ -345,7 +432,7 @@ export const PlannerPanel = memo(function PlannerPanel({
                 const viewIdx = views[d * 2 + startPref]?.[startSongId] ?? -1
                 const viewChart = viewIdx >= 0 ? cs[viewIdx] : undefined
                 const c = viewChart && viewChart.d === d ? viewChart : undefined
-                const active = effectiveOriginDiff === d
+                const active = shownOriginDiff === d
                 const disabled = !c
                 const lvText = c ? T[2][c.l] : '—'
 
@@ -356,7 +443,9 @@ export const PlannerPanel = memo(function PlannerPanel({
                     disabled={disabled}
                     aria-label={`${diffName} ${c ? `Lv ${lvText}` : '无谱面'}`}
                     aria-pressed={active}
-                    onClick={() => onUpdateMachine(f, s, d * 2 + startPref)}
+                    onClick={(e) => {
+                      if (e.detail === 0) onUpdateMachine(f, s, d * 2 + startPref)
+                    }}
                     className={cn(
                       'relative z-10 flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
                       active
@@ -453,7 +542,47 @@ export const PlannerPanel = memo(function PlannerPanel({
           ref={goalDiffRailRef}
           role="group"
           aria-label="目标难度限制"
-          className="diff-rail-goal-bg relative mt-2.5 grid grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl p-[3px]"
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            const slot = resolveGoalSlot(e.clientX)
+            if (slot == null) return
+            goalDraggingRef.current = true
+            goalMovedRef.current = false
+            e.currentTarget.setPointerCapture(e.pointerId)
+            setGoalDragSlot(slot)
+          }}
+          onPointerMove={(e) => {
+            if (!goalDraggingRef.current) return
+            const slot = resolveGoalSlot(e.clientX)
+            if (slot != null) {
+              setGoalDragSlot((prev) => {
+                if (prev !== slot) goalMovedRef.current = true
+                return prev === slot ? prev : slot
+              })
+            }
+          }}
+          onPointerUp={(e) => {
+            if (!goalDraggingRef.current) return
+            goalDraggingRef.current = false
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+            const finalSlot = resolveGoalSlot(e.clientX) ?? goalDragSlot
+            const wasDrag = goalMovedRef.current
+            goalMovedRef.current = false
+            setGoalDragSlot(null)
+            if (finalSlot != null) {
+              const nextD =
+                !wasDrag && finalSlot === goalActiveSlot && goal.d >= 0 ? -1 : finalSlot - 1
+              if (nextD !== goal.d) onUpdateGoal({ ...goal, d: nextD })
+            }
+          }}
+          onPointerCancel={() => {
+            goalDraggingRef.current = false
+            goalMovedRef.current = false
+            setGoalDragSlot(null)
+          }}
+          className="diff-rail-goal-bg relative mt-2.5 grid touch-none grid-cols-[44px_repeat(5,minmax(0,1fr))] rounded-xl p-[3px] select-none"
         >
           <span
             aria-hidden="true"
@@ -471,10 +600,10 @@ export const PlannerPanel = memo(function PlannerPanel({
             className={cn(
               'pointer-events-none absolute rounded-[9px] will-change-transform',
               diffAnimate &&
-                'transition-[transform,width,background-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
-              goal.d === -1
+                'transition-[transform,width,background-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]',
+              shownGoalDiff === -1
                 ? 'bg-[var(--bg-surface)] shadow-xs dark:bg-[var(--bg-active)]'
-                : DIFF_PILL_BG[goal.d],
+                : DIFF_PILL_BG[shownGoalDiff],
             )}
           />
 
@@ -483,11 +612,13 @@ export const PlannerPanel = memo(function PlannerPanel({
               goalDiffBtnRefs.current[0] = el
             }}
             type="button"
-            aria-pressed={goal.d === -1}
-            onClick={() => onUpdateGoal({ ...goal, d: -1 })}
+            aria-pressed={shownGoalDiff === -1}
+            onClick={(e) => {
+              if (e.detail === 0) onUpdateGoal({ ...goal, d: -1 })
+            }}
             className={cn(
               'relative z-10 flex items-center justify-center rounded-[9px] py-1.5 text-[11.5px] font-semibold select-none transition-colors duration-150',
-              goal.d === -1
+              shownGoalDiff === -1
                 ? 'text-[var(--fg-primary)]'
                 : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]',
             )}
@@ -497,7 +628,7 @@ export const PlannerPanel = memo(function PlannerPanel({
 
           {diffs.map((diffName, d) => {
             const c = findGoalChart(d)
-            const active = goal.d === d
+            const active = shownGoalDiff === d
             const disabled = !c
             const lvText = c ? T[2][c.l] : '—'
 
@@ -511,7 +642,9 @@ export const PlannerPanel = memo(function PlannerPanel({
                 disabled={disabled}
                 aria-label={`目标 ${diffName} ${c ? `Lv ${lvText}` : '无谱面'}`}
                 aria-pressed={active}
-                onClick={() => onUpdateGoal({ ...goal, d: active ? -1 : d })}
+                onClick={(e) => {
+                  if (e.detail === 0) onUpdateGoal({ ...goal, d: active ? -1 : d })
+                }}
                 className={cn(
                   'relative z-10 flex flex-col items-center justify-center rounded-[9px] py-1.5 leading-none select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-30',
                   active
