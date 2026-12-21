@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Disc3, RotateCcw, Route as RouteIcon } from 'lucide-react'
 import { defaultTab, exists, oneOrder, source, tOf, type Goal, type Point, type Rules } from './model'
 import { availableGoal, CN, profileKey, relocate } from './profiles'
@@ -311,13 +311,15 @@ function Workspace({
     })
   }
 
+  const currentProfileKey = profileKey(rules)
   const routeQuery = useQuery({
     queryKey: ['route', start, goal, rules],
     queryFn: async () => {
       const route = await planRoute(catalog, api.base, api.baseRaw, start, goal, rules)
-      return { route, start, rules }
+      return { route, start, rules, profileKey: currentProfileKey }
     },
-    placeholderData: keepPreviousData,
+    // Only keep previous route on the same catalog profile — Lv chart indices differ across regions/masks.
+    placeholderData: (prev) => (prev?.profileKey === currentProfileKey ? prev : undefined),
     staleTime: Infinity,
     retry: 0,
   })
