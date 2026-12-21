@@ -174,7 +174,7 @@ export function SongPickerModal({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             aria-label="搜索歌曲"
-            placeholder="曲名、曲师、别名（如白潘）、罗马音、ID 或等级"
+            placeholder="曲名、曲师、别名、罗马音、ID 或等级"
             className="min-w-0 flex-1 bg-transparent text-[16px] text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:outline-none sm:text-sm"
           />
           {query && (
@@ -229,10 +229,10 @@ export function SongPickerModal({
         ref={setScrollEl}
         role="listbox"
         aria-label="搜索结果列表"
-        className="h-[min(420px,54dvh)] min-h-[260px] flex-1 overflow-y-auto overscroll-contain p-2"
+        className="flex h-[min(420px,54dvh)] min-h-[260px] flex-1 flex-col overflow-y-auto overscroll-contain p-2"
       >
         {items.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
             <p className="text-sm font-medium text-[var(--fg-secondary)]">
               {query.trim() ? '没有找到匹配的曲目' : '还没有最近选曲记录'}
             </p>
@@ -305,8 +305,8 @@ export function SongPickerModal({
                     </div>
                     {chart && (
                       <>
-                        <ChartBadge chart={chart} compact className="sm:hidden" />
-                        <ChartBadge chart={chart} className="hidden sm:inline-flex" />
+                        <ChartBadge chart={chart} compact aligned className="sm:hidden" />
+                        <ChartBadge chart={chart} aligned className="hidden sm:inline-flex" />
                       </>
                     )}
                   </button>
