@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { oneOrder, tOf, type Catalog, type Point, type Route, type Rules } from '@/model'
+import { CN, INTL } from '@/profiles'
 import { OP_LABELS, useCatalog, type RouteStepGroup } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
@@ -423,9 +424,15 @@ export const RoutePanel = memo(function RoutePanel({
 
   async function handleCopy() {
     if (!route) return
+    const regionTag =
+      routeRules.cut === CN
+        ? '国服 CN1.60'
+        : routeRules.cut === INTL
+          ? '国际服 INTL'
+          : '日服'
     const lines = [
       `MaiNavi · ${route.total} 次按键（${groups.length} 步）`,
-      `${catalog.visible ? '国服 CN1.60' : '日服/国际服'} · ${modeLabel(routeStart)}`,
+      `${regionTag} · ${modeLabel(routeStart)}`,
       `起点：${describePoint(routeStart)}`,
       ...groups.map(
         (g, idx) =>

@@ -16,8 +16,14 @@ import {
 } from './model.ts'
 import { compare, sortKeyOf } from './order.ts'
 export const CN = 'cn160'
-export const ranges = [...cuts, CN]
-export const names = [...editions, '国服 2027 · CN1.60']
+export const INTL = 'intl'
+export const ranges = [...cuts, INTL, CN]
+export const names = [...editions, '国际服 · INTL', '国服 2027 · CN1.60']
+export type IntlData = {
+  updatedAt: string
+  charts: number[]
+  ds?: Record<number, number>
+}
 export type CNData = {
   versions: string[]
   genres: string[]
@@ -112,8 +118,49 @@ function reverseTabs(m: Catalog): Catalog {
     date11: remap(m.date11),
   }
 }
-export function buildProfile(base: Catalog, cn: CNData, p: Profile) {
-  const m = p.cut === CN ? localize(base, cn, p) : base
+function localizeIntl(base: Catalog, intl: IntlData): Catalog {
+  const cs: Chart[] = []
+  for (const k of intl.charts) {
+    const c = base.cs[k]
+    if (!c) continue
+    const dsVal = intl.ds?.[k]
+    cs.push(dsVal != null && c.ds == null ? { ...c, ds: dsVal } : c)
+  }
+  const bySong: number[][][] = base.songs.map(() => [[], []])
+  cs.forEach((c, k) => (bySong[c.i][c.b][c.d] = k))
+  const views = Array.from({ length: 10 }, (_, r) =>
+    bySong.map((pair) => {
+      const a = pair[r % 2].length ? pair[r % 2] : pair[1 - (r % 2)]
+      return a[r >> 1] ?? a[3] ?? -1
+    }),
+  )
+  const visible = views[0].map((k) => k >= 0)
+  const keys = base.S.map((_, s) => cs.map((_, k) => sortKeyOf(base.songs, cs, k, s)))
+  const O = base.T.map((names, f) =>
+    base.S.map((_, s) => {
+      const result: Record<number, number[][]> = {}
+      for (let r = 0; r < 10; r++) {
+        if (choice(f, s, r) !== r) continue
+        const groups: number[][] = names.map(() => [])
+        for (const k of f === 2 ? cs.keys() : views[r]) {
+          if (k < 0) continue
+          const c = cs[k],
+            a = base.songs[c.i]
+          groups[[a.g, a.k, c.l, a.v, 0][f]].push(k)
+        }
+        result[r] = groups.map((row) => {
+          row.sort((a, b) => compare(keys[s][a], keys[s][b]))
+          return f === 2 ? row : row.map((k) => cs[k].i)
+        })
+      }
+      return result
+    }),
+  )
+  return { ...base, visible, oldFirst: false, O, cs, views, seg: [], unplaced: {} }
+}
+
+export function buildProfile(base: Catalog, cn: CNData, p: Profile, intl?: IntlData) {
+  const m = p.cut === CN ? localize(base, cn, p) : p.cut === INTL && intl ? localizeIntl(base, intl) : base
   return !!m.oldFirst === oldFirst(p) ? m : reverseTabs(m)
 }
 

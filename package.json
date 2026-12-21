@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "MaiNavi · 舞萌 DX 选曲路径导航与曲库顺序查询",
   "scripts": {
-    "test": "node tests/graph.ts && node tests/cn.ts && node tests/search.ts",
+    "test": "node tests/graph.ts && node tests/cn.ts && node tests/intl.ts && node tests/search.ts",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "orders": "node scripts/export.ts",

@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const LXNS_SONGS_URL = 'https://maimai.lxns.net/api/v0/maimai/song/list'
 const DF_SONGS_URL = 'https://www.diving-fish.com/api/maimaidxprober/music_data'
+const ZETARAKU_URL = 'https://dp4p6x0xfi5o9.cloudfront.net/maimai/data.json'
 
 const safe = process.argv.includes('--safe')
 
@@ -21,15 +22,21 @@ async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
 const prevLx = readFileSync('data/lx.json', 'utf8')
 const prevDf = readFileSync('data/df.json', 'utf8')
 const prevCn = readFileSync('src/cn.json', 'utf8')
+const prevIntl = readFileSync('src/intl.json', 'utf8')
 
 const restore = () => {
   writeFileSync('data/lx.json', prevLx)
   writeFileSync('data/df.json', prevDf)
   writeFileSync('src/cn.json', prevCn)
+  writeFileSync('src/intl.json', prevIntl)
 }
 
 try {
-  const [lxRaw, dfRaw] = await Promise.all([fetchText(LXNS_SONGS_URL), fetchText(DF_SONGS_URL)])
+  const [lxRaw, dfRaw, zetarakuRaw] = await Promise.all([
+    fetchText(LXNS_SONGS_URL),
+    fetchText(DF_SONGS_URL),
+    fetchText(ZETARAKU_URL).catch(() => null),
+  ])
 
   const lxParsed = JSON.parse(lxRaw) as { songs?: unknown[] }
   const dfParsed = JSON.parse(dfRaw) as unknown[]
@@ -44,6 +51,15 @@ try {
   writeFileSync('data/df.json', dfRaw)
 
   execFileSync(process.execPath, ['scripts/cn.ts', '--write'], { stdio: 'inherit' })
+
+  if (zetarakuRaw) {
+    const zParsed = JSON.parse(zetarakuRaw) as { songs?: unknown[] }
+    if (Array.isArray(zParsed.songs) && zParsed.songs.length >= 1000) {
+      writeFileSync('data/zetaraku.json', zetarakuRaw)
+      execFileSync(process.execPath, ['scripts/intl.ts'], { stdio: 'inherit' })
+    }
+  }
+
   console.log(
     `Synced live song catalogs (LXNS: ${lxParsed.songs.length} songs, Diving-Fish: ${dfParsed.length} entries)`,
   )

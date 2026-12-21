@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import matrixUrl from '../matrix.json?url'
 import cnUrl from '../cn.json?url'
+import intlUrl from '../intl.json?url'
 import idsUrl from '../ids.json?url'
 import EngineWorker from '../engine.worker?worker'
 import {
@@ -20,7 +21,7 @@ import {
   tOf,
   types,
 } from '../model'
-import { buildProfile, CN, profileKey, type CNData } from '../profiles'
+import { buildProfile, CN, profileKey, type CNData, type IntlData } from '../profiles'
 import type { AliasMap } from './aliases'
 import { createSearchIndex, type SearchMatch, type SongSearchIndex } from './search'
 
@@ -28,6 +29,7 @@ export type RawCatalogBundle = {
   base: Catalog
   baseRaw: string
   cn: CNData
+  intl: IntlData
   ids: string[]
   allSongs: Song[]
   cnIdByLocal: Map<number, number>
@@ -46,14 +48,18 @@ export function loadCatalogBundle(): Promise<RawCatalogBundle> {
         if (!r.ok) throw new Error('国服数据加载失败')
         return r.json() as Promise<CNData>
       }),
+      fetch(intlUrl).then((r) => {
+        if (!r.ok) throw new Error('国际服数据加载失败')
+        return r.json() as Promise<IntlData>
+      }),
       fetch(idsUrl).then((r) => {
         if (!r.ok) throw new Error('曲绘索引加载失败')
         return r.json() as Promise<string[]>
       }),
     ])
-      .then(([baseRaw, cn, ids]) => {
+      .then(([baseRaw, cn, intl, ids]) => {
         const base = JSON.parse(baseRaw) as Catalog
-        const cnFull = buildProfile(base, cn, { cut: CN, burn: true })
+        const cnFull = buildProfile(base, cn, { cut: CN, burn: true }, intl)
         const cnIdByLocal = new Map<number, number>()
         cnFull.songs.forEach((song, id) => {
           if (song.cnId != null) cnIdByLocal.set(id, song.cnId)
@@ -62,6 +68,7 @@ export function loadCatalogBundle(): Promise<RawCatalogBundle> {
           base,
           baseRaw,
           cn,
+          intl,
           ids,
           allSongs: cnFull.songs,
           cnIdByLocal,
@@ -180,7 +187,7 @@ export function buildCatalogApi(
   rules: Rules,
   aliases: AliasMap = {},
 ) {
-  const catalog = buildProfile(bundle.base, bundle.cn, rules)
+  const catalog = buildProfile(bundle.base, bundle.cn, rules, bundle.intl)
   const { songs, cs, T, F, S, views } = catalog
   // Pre-index charts per song once for O(1) lookup in UI controls
   const chartsBySong: Chart[][] = Array.from({ length: songs.length }, () => [])

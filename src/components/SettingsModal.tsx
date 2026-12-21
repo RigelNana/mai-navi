@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react'
 import { cuts, editions, type Rules } from '@/model'
-import { CN } from '@/profiles'
+import { CN, INTL } from '@/profiles'
 import type { AliasState } from '@/lib/aliases'
 import { DEFAULT_RULES, useCatalog } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
@@ -72,7 +72,8 @@ export function SettingsModal({
 
   const snapshotOptions: SelectOption[] = [
     { value: CN, label: '国服 CN1.60（推荐）' },
-    { value: 'full', label: '日服 / 国际服（完整曲库）' },
+    { value: INTL, label: '国际服（INTL）' },
+    { value: 'full', label: '日服（完整曲库）' },
     ...cuts.slice(0, 3).map((c, idx) => ({
       value: c,
       label: `${editions[idx]} 快照`,
@@ -252,7 +253,7 @@ export function SettingsModal({
 
               <div className="border-t border-[var(--border-subtle)] pt-2.5 leading-relaxed text-[var(--fg-muted)]">
                 <p>
-                  曲库数据整理自落雪（LXNS）、水鱼（Diving-Fish）与 OTOGE DB，社区别名实时拉取自落雪与柚子厨公开接口；最短路径在浏览器本地 Web Worker 计算，不上传个人数据。
+                  曲库数据整理自落雪（LXNS）、水鱼（Diving-Fish）、Zetaraku arcade-songs 与 OTOGE DB，社区别名实时拉取自落雪与柚子厨公开接口；最短路径在浏览器本地 Web Worker 计算，不上传个人数据。
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   <a

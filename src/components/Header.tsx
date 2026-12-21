@@ -1,6 +1,6 @@
 import { memo, type MouseEvent } from 'react'
 import { Moon, Settings2, Sun } from 'lucide-react'
-import { CN } from '@/profiles'
+import { CN, INTL } from '@/profiles'
 import type { ThemeMode } from '@/lib/theme'
 import { SegmentedControl, type SegmentedOption } from './ui/segmented'
 
@@ -66,15 +66,19 @@ export const Header = memo(function Header({
   onOpenSettings: () => void
 }) {
   const isCN = cut === CN
-  const isSnapshot = cut !== CN && cut !== ''
+  const isIntl = cut === INTL
+  const isSnapshot = !isCN && !isIntl && cut !== ''
   const isDark = themeMode === 'dark'
 
-  const regionOptions: SegmentedOption<'cn' | 'global'>[] = [
+  const regionValue: 'cn' | 'intl' | 'jp' = isCN ? 'cn' : isIntl ? 'intl' : 'jp'
+
+  const regionOptions: SegmentedOption<'cn' | 'intl' | 'jp'>[] = [
     { value: 'cn', label: '国服 CN1.60', shortLabel: '国服' },
+    { value: 'intl', label: '国际服', shortLabel: '国际' },
     {
-      value: 'global',
-      label: isSnapshot ? `快照 ${cut.slice(4, 6)}.${cut.slice(6)}` : '日服 / 国际服',
-      shortLabel: isSnapshot ? `${cut.slice(4, 6)}.${cut.slice(6)}` : '日·国际',
+      value: 'jp',
+      label: isSnapshot ? `日服 ${cut.slice(4, 6)}.${cut.slice(6)}` : '日服',
+      shortLabel: isSnapshot ? `${cut.slice(4, 6)}.${cut.slice(6)}` : '日服',
     },
   ]
 
@@ -88,9 +92,9 @@ export const Header = memo(function Header({
             layoutId="header-region-pill"
             ariaLabel="切换曲库版本"
             size="sm"
-            value={isCN ? 'cn' : 'global'}
+            value={regionValue}
             options={regionOptions}
-            onChange={(next) => onChangeRegion(next === 'cn' ? CN : '')}
+            onChange={(next) => onChangeRegion(next === 'cn' ? CN : next === 'intl' ? INTL : '')}
           />
 
           <button
